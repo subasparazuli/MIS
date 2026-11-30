@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
+import { authApi, stateApi, setAuthToken } from '../api/client';
 import {
   initialCurrentUser,
   sampleUsers,
@@ -18,18 +19,53 @@ import {
 
 const AppContext = createContext();
 
+function safeReadStorage(key, fallback) {
+  try {
+    const saved = safeReadStringStorage(key, null);
+    if (saved === null) return fallback;
+    return JSON.parse(saved);
+  } catch {
+    return fallback;
+  }
+}
+
+function safeReadStringStorage(key, fallback) {
+  try {
+    const saved = safeReadStringStorage(key, null);
+    return saved !== null ? saved : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function safeWriteStorage(key, value) {
+  try {
+    safeWriteStorage(key, value);
+  } catch {
+    // ignore storage quota or privacy-mode errors
+  }
+}
+
+function safeWriteStringStorage(key, value) {
+  try {
+    safeWriteStringStorage(key, String(value));
+  } catch {
+    // ignore storage quota or privacy-mode errors
+  }
+}
+
 // Clean up old legacy keys if present
 try {
   ['lp_clients', 'lp_workflows', 'lp_wip', 'lp_invoices', 'mis_v2_payslip_tracking', 'mis_v2_bas_records', 'mis_v2_super_batches', 'mis_v2_super_allocations'].forEach((k) => localStorage.removeItem(k));
-  const u = localStorage.getItem('mis_v2_current_user');
+  const u = safeReadStringStorage('mis_v2_current_user', null);
   if (u && (u.includes('Elena') || u.includes('Liam'))) {
     localStorage.removeItem('mis_v2_current_user');
   }
-  const com = localStorage.getItem('mis_v3_team_communications');
+  const com = safeReadStringStorage('mis_v3_team_communications', null);
   if (com && (com.includes('Elena') || com.includes('Liam') || com.includes('Rachel') || com.includes('Superannuation') || com.includes('AustralianSuper'))) {
     localStorage.removeItem('mis_v3_team_communications');
   }
-  const tsk = localStorage.getItem('mis_v3_pending_tasks');
+  const tsk = safeReadStringStorage('mis_v3_pending_tasks', null);
   if (tsk && (tsk.includes('Elena') || tsk.includes('Liam') || tsk.includes('Rachel') || tsk.includes('Superannuation'))) {
     localStorage.removeItem('mis_v3_pending_tasks');
   }
@@ -39,14 +75,11 @@ try {
 
 export function AppProvider({ children }) {
   // Authentication & Role State
-  const [currentUser, setCurrentUser] = useState(() => {
-    const saved = localStorage.getItem('mis_v2_current_user');
-    return saved ? JSON.parse(saved) : initialCurrentUser;
-  });
+  const [currentUser, setCurrentUser] = useState(() => safeReadStorage('mis_v2_current_user', initialCurrentUser));
 
   // Services State (Default services without superannuation + dynamically added service types)
   const [services, setServices] = useState(() => {
-    const saved = localStorage.getItem('mis_v2_services');
+    const saved = safeReadStringStorage('mis_v2_services', null);
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
@@ -65,7 +98,7 @@ export function AppProvider({ children }) {
 
   // Clients State
   const [clients, setClients] = useState(() => {
-    const saved = localStorage.getItem('mis_v3_clients');
+    const saved = safeReadStringStorage('mis_v3_clients', null);
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
@@ -75,44 +108,26 @@ export function AppProvider({ children }) {
     return initialClients;
   });
 
-  const [selectedClientId, setSelectedClientId] = useState(() => {
-    const saved = localStorage.getItem('mis_v2_selected_client_id');
-    return saved || 'CL-201';
-  });
+  const [selectedClientId, setSelectedClientId] = useState(() => safeReadStringStorage('mis_v2_selected_client_id', 'CL-201'));
 
   // Flag Signs State: 1. Not Processed
-  const [notProcessedItems, setNotProcessedItems] = useState(() => {
-    const saved = localStorage.getItem('mis_v2_not_processed');
-    return saved ? JSON.parse(saved) : initialNotProcessedItems;
-  });
+  const [notProcessedItems, setNotProcessedItems] = useState(() => safeReadStorage('mis_v2_not_processed', initialNotProcessedItems));
 
   // Flag Signs State: 2. Deadline Approaching Tasks
-  const [deadlineApproachingTasks, setDeadlineApproachingTasks] = useState(() => {
-    const saved = localStorage.getItem('mis_v2_deadlines');
-    return saved ? JSON.parse(saved) : initialDeadlineApproachingTasks;
-  });
+  const [deadlineApproachingTasks, setDeadlineApproachingTasks] = useState(() => safeReadStorage('mis_v2_deadlines', initialDeadlineApproachingTasks));
 
   // Flag Signs State: 3. Issue Tokens
-  const [issueTokens, setIssueTokens] = useState(() => {
-    const saved = localStorage.getItem('mis_v2_issue_tokens');
-    return saved ? JSON.parse(saved) : initialIssueTokens;
-  });
+  const [issueTokens, setIssueTokens] = useState(() => safeReadStorage('mis_v2_issue_tokens', initialIssueTokens));
 
   // Quick View: 1. Pending Tasks / Works
-  const [pendingTasks, setPendingTasks] = useState(() => {
-    const saved = localStorage.getItem('mis_v3_pending_tasks');
-    return saved ? JSON.parse(saved) : initialPendingTasks;
-  });
+  const [pendingTasks, setPendingTasks] = useState(() => safeReadStorage('mis_v3_pending_tasks', initialPendingTasks));
 
   // Quick View: 2. Team Communications
-  const [teamCommunications, setTeamCommunications] = useState(() => {
-    const saved = localStorage.getItem('mis_v3_team_communications');
-    return saved ? JSON.parse(saved) : initialTeamCommunications;
-  });
+  const [teamCommunications, setTeamCommunications] = useState(() => safeReadStorage('mis_v3_team_communications', initialTeamCommunications));
 
   // DASP Clients State
   const [daspClients, setDaspClients] = useState(() => {
-    const saved = localStorage.getItem('mis_v3_dasp_clients');
+    const saved = safeReadStringStorage('mis_v3_dasp_clients', null);
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
@@ -124,7 +139,7 @@ export function AppProvider({ children }) {
 
   // BAS Records State (247 client tracking sheet)
   const [basRecords, setBasRecords] = useState(() => {
-    const saved = localStorage.getItem('mis_v3_bas_records');
+    const saved = safeReadStringStorage('mis_v3_bas_records', null);
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
@@ -138,30 +153,30 @@ export function AppProvider({ children }) {
 
   // BAS Report Selection: Year and Month
   const [basReportYear, setBasReportYearState] = useState(() => {
-    const saved = localStorage.getItem('mis_bas_report_year');
+    const saved = safeReadStringStorage('mis_bas_report_year', null);
     return saved ? parseInt(saved, 10) : 2021;
   });
 
   const [basReportMonth, setBasReportMonthState] = useState(() => {
-    const saved = localStorage.getItem('mis_bas_report_month');
+    const saved = safeReadStringStorage('mis_bas_report_month', null);
     return saved ? parseInt(saved, 10) : 9; // 9 = September
   });
 
   const setBasReportYear = (yr) => {
     const val = parseInt(yr, 10);
     setBasReportYearState(val);
-    localStorage.setItem('mis_bas_report_year', val.toString());
+    safeWriteStringStorage('mis_bas_report_year', val.toString());
   };
 
   const setBasReportMonth = (m) => {
     const val = parseInt(m, 10);
     setBasReportMonthState(val);
-    localStorage.setItem('mis_bas_report_month', val.toString());
+    safeWriteStringStorage('mis_bas_report_month', val.toString());
   };
 
   // Monthly BAS Store: { [periodKey 'YYYY-MM']: { [recordId]: { periodStatus, basStatus, remarks, responsible, priority } } }
   const [monthlyBasStore, setMonthlyBasStore] = useState(() => {
-    const saved = localStorage.getItem('mis_v3_bas_monthly_store');
+    const saved = safeReadStringStorage('mis_v3_bas_monthly_store', null);
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
@@ -185,7 +200,7 @@ export function AppProvider({ children }) {
 
   // Yearly Company Tax Return Store: { [yearStr 'YYYY']: { [recordId]: 'Submitted' | 'Not Submitted' } }
   const [yearlyCompanyTaxReturnStore, setYearlyCompanyTaxReturnStore] = useState(() => {
-    const saved = localStorage.getItem('mis_v3_company_tax_return_yearly');
+    const saved = safeReadStringStorage('mis_v3_company_tax_return_yearly', null);
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
@@ -199,7 +214,7 @@ export function AppProvider({ children }) {
 
   // Custom Columns for BAS Table
   const [basCustomColumns, setBasCustomColumns] = useState(() => {
-    const saved = localStorage.getItem('mis_v3_bas_custom_columns');
+    const saved = safeReadStringStorage('mis_v3_bas_custom_columns', null);
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
@@ -211,7 +226,7 @@ export function AppProvider({ children }) {
 
   // Yearly Custom Column Values Store: { [yearStr]: { [recordId]: { [colId]: value } } }
   const [yearlyBasCustomStore, setYearlyBasCustomStore] = useState(() => {
-    const saved = localStorage.getItem('mis_v3_bas_yearly_custom_store');
+    const saved = safeReadStringStorage('mis_v3_bas_yearly_custom_store', null);
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
@@ -222,22 +237,10 @@ export function AppProvider({ children }) {
   });
 
   // Recently Added Values for BAS Dropdowns
-  const [recentBasResponsibles, setRecentBasResponsibles] = useState(() => {
-    const saved = localStorage.getItem('mis_recent_bas_responsibles');
-    return saved ? JSON.parse(saved) : [];
-  });
-  const [recentBasPriorities, setRecentBasPriorities] = useState(() => {
-    const saved = localStorage.getItem('mis_recent_bas_priorities');
-    return saved ? JSON.parse(saved) : [];
-  });
-  const [recentBasStatuses, setRecentBasStatuses] = useState(() => {
-    const saved = localStorage.getItem('mis_recent_bas_statuses');
-    return saved ? JSON.parse(saved) : [];
-  });
-  const [recentBasSep21, setRecentBasSep21] = useState(() => {
-    const saved = localStorage.getItem('mis_recent_bas_sep21');
-    return saved ? JSON.parse(saved) : [];
-  });
+  const [recentBasResponsibles, setRecentBasResponsibles] = useState(() => safeReadStorage('mis_recent_bas_responsibles', []));
+  const [recentBasPriorities, setRecentBasPriorities] = useState(() => safeReadStorage('mis_recent_bas_priorities', []));
+  const [recentBasStatuses, setRecentBasStatuses] = useState(() => safeReadStorage('mis_recent_bas_statuses', []));
+  const [recentBasSep21, setRecentBasSep21] = useState(() => safeReadStorage('mis_recent_bas_sep21', []));
 
   const addRecentBasResponsible = (val) => {
     if (!val || !val.trim()) return;
@@ -245,7 +248,7 @@ export function AppProvider({ children }) {
     setRecentBasResponsibles((prev) => {
       if (prev.includes(trimmed)) return prev;
       const updated = [trimmed, ...prev];
-      localStorage.setItem('mis_recent_bas_responsibles', JSON.stringify(updated));
+      safeWriteStorage('mis_recent_bas_responsibles', updated);
       return updated;
     });
   };
@@ -256,7 +259,7 @@ export function AppProvider({ children }) {
     setRecentBasPriorities((prev) => {
       if (prev.includes(trimmed)) return prev;
       const updated = [trimmed, ...prev];
-      localStorage.setItem('mis_recent_bas_priorities', JSON.stringify(updated));
+      safeWriteStorage('mis_recent_bas_priorities', updated);
       return updated;
     });
   };
@@ -267,7 +270,7 @@ export function AppProvider({ children }) {
     setRecentBasStatuses((prev) => {
       if (prev.includes(trimmed)) return prev;
       const updated = [trimmed, ...prev];
-      localStorage.setItem('mis_recent_bas_statuses', JSON.stringify(updated));
+      safeWriteStorage('mis_recent_bas_statuses', updated);
       return updated;
     });
   };
@@ -278,25 +281,19 @@ export function AppProvider({ children }) {
     setRecentBasSep21((prev) => {
       if (prev.includes(trimmed)) return prev;
       const updated = [trimmed, ...prev];
-      localStorage.setItem('mis_recent_bas_sep21', JSON.stringify(updated));
+      safeWriteStorage('mis_recent_bas_sep21', updated);
       return updated;
     });
   };
 
   // Payslip & Pay Runs State
-  const [payRuns, setPayRuns] = useState(() => {
-    const saved = localStorage.getItem('mis_v2_pay_runs');
-    return saved ? JSON.parse(saved) : initialPayRuns;
-  });
+  const [payRuns, setPayRuns] = useState(() => safeReadStorage('mis_v2_pay_runs', initialPayRuns));
 
-  const [payslips, setPayslips] = useState(() => {
-    const saved = localStorage.getItem('mis_v2_payslips');
-    return saved ? JSON.parse(saved) : initialPayslips;
-  });
+  const [payslips, setPayslips] = useState(() => safeReadStorage('mis_v2_payslips', initialPayslips));
 
   // Payslip Tracking State (exact spreadsheet tracking table with updates, emails, etc.)
   const [payslipTracking, setPayslipTracking] = useState(() => {
-    const saved = localStorage.getItem('mis_v3_payslip_tracking');
+    const saved = safeReadStringStorage('mis_v3_payslip_tracking', null);
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
@@ -309,15 +306,9 @@ export function AppProvider({ children }) {
   });
 
   // Recently Added Custom Dropdown Values
-  const [recentPayrunPeriods, setRecentPayrunPeriods] = useState(() => {
-    const saved = localStorage.getItem('mis_recent_payrun_periods');
-    return saved ? JSON.parse(saved) : [];
-  });
+  const [recentPayrunPeriods, setRecentPayrunPeriods] = useState(() => safeReadStorage('mis_recent_payrun_periods', []));
 
-  const [recentNotes, setRecentNotes] = useState(() => {
-    const saved = localStorage.getItem('mis_recent_notes');
-    return saved ? JSON.parse(saved) : [];
-  });
+  const [recentNotes, setRecentNotes] = useState(() => safeReadStorage('mis_recent_notes', []));
 
   const addRecentPayrunPeriod = (val) => {
     if (!val || !val.trim()) return;
@@ -325,7 +316,7 @@ export function AppProvider({ children }) {
     setRecentPayrunPeriods((prev) => {
       if (prev.includes(trimmed)) return prev;
       const updated = [trimmed, ...prev];
-      localStorage.setItem('mis_recent_payrun_periods', JSON.stringify(updated));
+      safeWriteStorage('mis_recent_payrun_periods', updated);
       return updated;
     });
   };
@@ -336,7 +327,7 @@ export function AppProvider({ children }) {
     setRecentNotes((prev) => {
       if (prev.includes(trimmed)) return prev;
       const updated = [trimmed, ...prev];
-      localStorage.setItem('mis_recent_notes', JSON.stringify(updated));
+      safeWriteStorage('mis_recent_notes', updated);
       return updated;
     });
   };
@@ -350,63 +341,154 @@ export function AppProvider({ children }) {
   const [toast, setToast] = useState(null);
 
   // Sidebar Visibility State (Show/Hide)
-  const [sidebarVisible, setSidebarVisible] = useState(() => {
-    const saved = localStorage.getItem('mis_sidebar_visible');
-    return saved !== null ? JSON.parse(saved) : true;
-  });
+  const [sidebarVisible, setSidebarVisible] = useState(() => safeReadStorage('mis_sidebar_visible', true));
 
   const toggleSidebar = () => {
     setSidebarVisible((prev) => {
       const next = !prev;
-      localStorage.setItem('mis_sidebar_visible', JSON.stringify(next));
+      safeWriteStorage('mis_sidebar_visible', next);
       return next;
     });
   };
 
-  // Sync to LocalStorage
+  const isHydratedRef = useRef(false);
+  const lastSyncedRef = useRef({});
+
+  const syncKeyToServer = (key, value) => {
+    if (!isHydratedRef.current) return;
+    const serialized = JSON.stringify(value);
+    if (lastSyncedRef.current[key] === serialized) return;
+    lastSyncedRef.current[key] = serialized;
+    stateApi.saveKey(key, value).catch(() => {
+      // Offline / API unavailable: localStorage remains as fallback cache
+    });
+  };
+
   useEffect(() => {
-    localStorage.setItem('mis_v2_current_user', JSON.stringify(currentUser));
+    let active = true;
+    stateApi
+      .bootstrap()
+      .then((res) => {
+        if (!active || !res?.state) return;
+        const s = res.state;
+        const markSynced = (key, val) => {
+          lastSyncedRef.current[key] = JSON.stringify(val);
+        };
+
+        if (res.user) setCurrentUser(res.user);
+        if (Array.isArray(s.services)) { setServices(s.services); markSynced('services', s.services); }
+        if (Array.isArray(s.clients)) { setClients(s.clients); markSynced('clients', s.clients); }
+        if (typeof s.selected_client_id === 'string') { setSelectedClientId(s.selected_client_id); markSynced('selected_client_id', s.selected_client_id); }
+        if (Array.isArray(s.not_processed)) { setNotProcessedItems(s.not_processed); markSynced('not_processed', s.not_processed); }
+        if (Array.isArray(s.deadlines)) { setDeadlineApproachingTasks(s.deadlines); markSynced('deadlines', s.deadlines); }
+        if (Array.isArray(s.issue_tokens)) { setIssueTokens(s.issue_tokens); markSynced('issue_tokens', s.issue_tokens); }
+        if (Array.isArray(s.pending_tasks)) { setPendingTasks(s.pending_tasks); markSynced('pending_tasks', s.pending_tasks); }
+        if (Array.isArray(s.team_communications)) { setTeamCommunications(s.team_communications); markSynced('team_communications', s.team_communications); }
+        if (Array.isArray(s.dasp_clients)) { setDaspClients(s.dasp_clients); markSynced('dasp_clients', s.dasp_clients); }
+        if (Array.isArray(s.bas_records)) { setBasRecords(s.bas_records); markSynced('bas_records', s.bas_records); }
+        if (typeof s.bas_report_year === 'number') { setBasReportYearState(s.bas_report_year); markSynced('bas_report_year', s.bas_report_year); }
+        if (typeof s.bas_report_month === 'number') { setBasReportMonthState(s.bas_report_month); markSynced('bas_report_month', s.bas_report_month); }
+        if (s.bas_monthly_store && typeof s.bas_monthly_store === 'object') { setMonthlyBasStore(s.bas_monthly_store); markSynced('bas_monthly_store', s.bas_monthly_store); }
+        if (s.company_tax_return_yearly && typeof s.company_tax_return_yearly === 'object') { setYearlyCompanyTaxReturnStore(s.company_tax_return_yearly); markSynced('company_tax_return_yearly', s.company_tax_return_yearly); }
+        if (Array.isArray(s.bas_custom_columns)) { setBasCustomColumns(s.bas_custom_columns); markSynced('bas_custom_columns', s.bas_custom_columns); }
+        if (s.bas_yearly_custom_store && typeof s.bas_yearly_custom_store === 'object') { setYearlyBasCustomStore(s.bas_yearly_custom_store); markSynced('bas_yearly_custom_store', s.bas_yearly_custom_store); }
+        if (Array.isArray(s.recent_bas_responsibles)) { setRecentBasResponsibles(s.recent_bas_responsibles); markSynced('recent_bas_responsibles', s.recent_bas_responsibles); }
+        if (Array.isArray(s.recent_bas_priorities)) { setRecentBasPriorities(s.recent_bas_priorities); markSynced('recent_bas_priorities', s.recent_bas_priorities); }
+        if (Array.isArray(s.recent_bas_statuses)) { setRecentBasStatuses(s.recent_bas_statuses); markSynced('recent_bas_statuses', s.recent_bas_statuses); }
+        if (Array.isArray(s.recent_bas_sep21)) { setRecentBasSep21(s.recent_bas_sep21); markSynced('recent_bas_sep21', s.recent_bas_sep21); }
+        if (Array.isArray(s.pay_runs)) { setPayRuns(s.pay_runs); markSynced('pay_runs', s.pay_runs); }
+        if (Array.isArray(s.payslips)) { setPayslips(s.payslips); markSynced('payslips', s.payslips); }
+        if (Array.isArray(s.payslip_tracking)) { setPayslipTracking(s.payslip_tracking); markSynced('payslip_tracking', s.payslip_tracking); }
+        if (Array.isArray(s.recent_payrun_periods)) { setRecentPayrunPeriods(s.recent_payrun_periods); markSynced('recent_payrun_periods', s.recent_payrun_periods); }
+        if (Array.isArray(s.recent_notes)) { setRecentNotes(s.recent_notes); markSynced('recent_notes', s.recent_notes); }
+        if (typeof s.sidebar_visible === 'boolean') { setSidebarVisible(s.sidebar_visible); markSynced('sidebar_visible', s.sidebar_visible); }
+      })
+      .catch(() => {
+        // Fallback to localStorage / initial seed if API server is offline
+      })
+      .finally(() => {
+        if (active) {
+          setTimeout(() => {
+            isHydratedRef.current = true;
+          }, 0);
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Sync to LocalStorage & Node API
+  useEffect(() => {
+    safeWriteStorage('mis_v2_current_user', currentUser);
   }, [currentUser]);
 
   useEffect(() => {
-    localStorage.setItem('mis_v2_services', JSON.stringify(services));
+    safeWriteStorage('mis_v2_services', services);
+    syncKeyToServer('services', services);
   }, [services]);
 
   useEffect(() => {
-    localStorage.setItem('mis_v3_clients', JSON.stringify(clients));
+    safeWriteStorage('mis_v3_clients', clients);
+    syncKeyToServer('clients', clients);
   }, [clients]);
 
   useEffect(() => {
-    localStorage.setItem('mis_v2_selected_client_id', selectedClientId);
+    safeWriteStringStorage('mis_v2_selected_client_id', selectedClientId);
+    syncKeyToServer('selected_client_id', selectedClientId);
   }, [selectedClientId]);
 
   useEffect(() => {
-    localStorage.setItem('mis_v2_not_processed', JSON.stringify(notProcessedItems));
+    safeWriteStorage('mis_v2_not_processed', notProcessedItems);
+    syncKeyToServer('not_processed', notProcessedItems);
   }, [notProcessedItems]);
 
   useEffect(() => {
-    localStorage.setItem('mis_v2_deadlines', JSON.stringify(deadlineApproachingTasks));
+    safeWriteStorage('mis_v2_deadlines', deadlineApproachingTasks);
+    syncKeyToServer('deadlines', deadlineApproachingTasks);
   }, [deadlineApproachingTasks]);
 
   useEffect(() => {
-    localStorage.setItem('mis_v2_issue_tokens', JSON.stringify(issueTokens));
+    safeWriteStorage('mis_v2_issue_tokens', issueTokens);
+    syncKeyToServer('issue_tokens', issueTokens);
   }, [issueTokens]);
 
   useEffect(() => {
-    localStorage.setItem('mis_v3_bas_records', JSON.stringify(basRecords));
+    safeWriteStorage('mis_v3_bas_records', basRecords);
+    syncKeyToServer('bas_records', basRecords);
   }, [basRecords]);
 
   useEffect(() => {
-    localStorage.setItem('mis_v2_pay_runs', JSON.stringify(payRuns));
+    safeWriteStorage('mis_v2_pay_runs', payRuns);
+    syncKeyToServer('pay_runs', payRuns);
   }, [payRuns]);
 
   useEffect(() => {
-    localStorage.setItem('mis_v2_payslips', JSON.stringify(payslips));
+    safeWriteStorage('mis_v2_payslips', payslips);
+    syncKeyToServer('payslips', payslips);
   }, [payslips]);
 
   useEffect(() => {
-    localStorage.setItem('mis_v3_payslip_tracking', JSON.stringify(payslipTracking));
+    safeWriteStorage('mis_v3_payslip_tracking', payslipTracking);
+    syncKeyToServer('payslip_tracking', payslipTracking);
   }, [payslipTracking]);
+
+  useEffect(() => { syncKeyToServer('pending_tasks', pendingTasks); }, [pendingTasks]);
+  useEffect(() => { syncKeyToServer('team_communications', teamCommunications); }, [teamCommunications]);
+  useEffect(() => { syncKeyToServer('dasp_clients', daspClients); }, [daspClients]);
+  useEffect(() => { syncKeyToServer('bas_report_year', basReportYear); }, [basReportYear]);
+  useEffect(() => { syncKeyToServer('bas_report_month', basReportMonth); }, [basReportMonth]);
+  useEffect(() => { syncKeyToServer('bas_monthly_store', monthlyBasStore); }, [monthlyBasStore]);
+  useEffect(() => { syncKeyToServer('company_tax_return_yearly', yearlyCompanyTaxReturnStore); }, [yearlyCompanyTaxReturnStore]);
+  useEffect(() => { syncKeyToServer('bas_custom_columns', basCustomColumns); }, [basCustomColumns]);
+  useEffect(() => { syncKeyToServer('bas_yearly_custom_store', yearlyBasCustomStore); }, [yearlyBasCustomStore]);
+  useEffect(() => { syncKeyToServer('recent_bas_responsibles', recentBasResponsibles); }, [recentBasResponsibles]);
+  useEffect(() => { syncKeyToServer('recent_bas_priorities', recentBasPriorities); }, [recentBasPriorities]);
+  useEffect(() => { syncKeyToServer('recent_bas_statuses', recentBasStatuses); }, [recentBasStatuses]);
+  useEffect(() => { syncKeyToServer('recent_bas_sep21', recentBasSep21); }, [recentBasSep21]);
+  useEffect(() => { syncKeyToServer('recent_payrun_periods', recentPayrunPeriods); }, [recentPayrunPeriods]);
+  useEffect(() => { syncKeyToServer('recent_notes', recentNotes); }, [recentNotes]);
+  useEffect(() => { syncKeyToServer('sidebar_visible', sidebarVisible); }, [sidebarVisible]);
 
   // Toast notification helper
   const showToast = (message, type = 'success') => {
@@ -416,45 +498,39 @@ export function AppProvider({ children }) {
     }, 3500);
   };
 
-  // Auth & Role Handlers
-  const login = (email, role = 'Admin') => {
-    const existing = sampleUsers.find((u) => u.email.toLowerCase() === email.toLowerCase());
-    if (existing) {
-      const updated = { ...existing, role };
-      setCurrentUser(updated);
-      showToast(`Logged in successfully as ${updated.name} (${role}).`);
-    } else {
-      const fallback = {
-        id: `USR-${Math.floor(100 + Math.random() * 900)}`,
-        name: email.split('@')[0].replace('.', ' '),
-        email,
-        role,
-        title: role === 'Admin' ? 'Managing Partner (Admin)' : 'Staff Accountant (User)',
-        phone: "+61 2 9200 4500",
-        avatar: email.substring(0, 2).toUpperCase()
-      };
-      setCurrentUser(fallback);
-      showToast(`Welcome! Logged in as ${fallback.name} (${role}).`);
+  // Auth & Role Handlers (backed by Node API)
+  const login = async (email, password, role = 'Admin') => {
+    try {
+      const res = await authApi.login({ email, password });
+      setAuthToken(res.token);
+      setCurrentUser(res.user);
+      showToast(`Logged in successfully as ${res.user.name} (${res.user.role}).`);
+      setActiveModal(null);
+      return { ok: true, user: res.user };
+    } catch (err) {
+      const msg = err?.message || 'Invalid email or password.';
+      showToast(msg, 'error');
+      return { ok: false, error: msg };
     }
-    setActiveModal(null);
   };
 
-  const signup = ({ name, email, role, title, phone }) => {
-    const newUser = {
-      id: `USR-${Math.floor(100 + Math.random() * 900)}`,
-      name,
-      email,
-      role: role || 'User',
-      title: title || (role === 'Admin' ? 'Partner / Admin' : 'Staff Member'),
-      phone: phone || '+61 2 9200 0000',
-      avatar: name.split(' ').map((n) => n[0]).join('').substring(0, 2).toUpperCase()
-    };
-    setCurrentUser(newUser);
-    showToast(`Account registered and active as ${newUser.name} (${newUser.role}).`);
-    setActiveModal(null);
+  const signup = async ({ name, email, password, role, title, phone }) => {
+    try {
+      const res = await authApi.signup({ name, email, password, role, title, phone });
+      setAuthToken(res.token);
+      setCurrentUser(res.user);
+      showToast(`Account registered and active as ${res.user.name} (${res.user.role}).`);
+      setActiveModal(null);
+      return { ok: true, user: res.user };
+    } catch (err) {
+      const msg = err?.message || 'Unable to create account.';
+      showToast(msg, 'error');
+      return { ok: false, error: msg };
+    }
   };
 
   const logout = () => {
+    setAuthToken(null);
     setCurrentUser({
       id: "GUEST",
       name: "Guest User",
@@ -694,7 +770,7 @@ export function AppProvider({ children }) {
   const updatePendingTaskField = (taskId, field, value) => {
     setPendingTasks((prev) => {
       const updated = prev.map((t) => (t.id === taskId ? { ...t, [field]: value } : t));
-      localStorage.setItem('mis_v3_pending_tasks', JSON.stringify(updated));
+      safeWriteStorage('mis_v3_pending_tasks', updated);
       return updated;
     });
   };
@@ -702,7 +778,7 @@ export function AppProvider({ children }) {
   const completePendingTask = (taskId) => {
     setPendingTasks((prev) => {
       const updated = prev.map((t) => (t.id === taskId ? { ...t, status: t.status === 'Completed' ? 'Pending' : 'Completed' } : t));
-      localStorage.setItem('mis_v3_pending_tasks', JSON.stringify(updated));
+      safeWriteStorage('mis_v3_pending_tasks', updated);
       return updated;
     });
     showToast(`Task status toggled.`);
@@ -723,7 +799,7 @@ export function AppProvider({ children }) {
     };
     setPendingTasks((prev) => {
       const updated = [newTask, ...prev];
-      localStorage.setItem('mis_v3_pending_tasks', JSON.stringify(updated));
+      safeWriteStorage('mis_v3_pending_tasks', updated);
       return updated;
     });
     showToast(`Task "${newTask.task}" added.`);
@@ -732,7 +808,7 @@ export function AppProvider({ children }) {
   const deletePendingTask = (taskId) => {
     setPendingTasks((prev) => {
       const updated = prev.filter((t) => t.id !== taskId);
-      localStorage.setItem('mis_v3_pending_tasks', JSON.stringify(updated));
+      safeWriteStorage('mis_v3_pending_tasks', updated);
       return updated;
     });
     showToast('Task removed.');
@@ -762,7 +838,7 @@ export function AppProvider({ children }) {
     };
     setTeamCommunications((prev) => {
       const updated = [newCom, ...prev];
-      localStorage.setItem('mis_v3_team_communications', JSON.stringify(updated));
+      safeWriteStorage('mis_v3_team_communications', updated);
       return updated;
     });
     showToast('Posted message to Team Communications.');
@@ -791,7 +867,7 @@ export function AppProvider({ children }) {
         }
         return com;
       });
-      localStorage.setItem('mis_v3_team_communications', JSON.stringify(updated));
+      safeWriteStorage('mis_v3_team_communications', updated);
       return updated;
     });
     showToast('Response posted to thread.');
@@ -805,7 +881,7 @@ export function AppProvider({ children }) {
         }
         return com;
       });
-      localStorage.setItem('mis_v3_team_communications', JSON.stringify(updated));
+      safeWriteStorage('mis_v3_team_communications', updated);
       return updated;
     });
     showToast(`Communication status updated to ${newStatus}.`);
@@ -842,7 +918,7 @@ export function AppProvider({ children }) {
   const deleteTeamCommunication = (communicationId) => {
     setTeamCommunications((prev) => {
       const updated = prev.filter((c) => c.id !== communicationId);
-      localStorage.setItem('mis_v3_team_communications', JSON.stringify(updated));
+      safeWriteStorage('mis_v3_team_communications', updated);
       return updated;
     });
     showToast('Communication deleted.');
@@ -900,7 +976,7 @@ export function AppProvider({ children }) {
     };
     setBasCustomColumns((prev) => {
       const updated = [...prev, newCol];
-      localStorage.setItem('mis_v3_bas_custom_columns', JSON.stringify(updated));
+      safeWriteStorage('mis_v3_bas_custom_columns', updated);
       return updated;
     });
     showToast(`Added column "${newCol.title}" to BAS report.`);
@@ -910,7 +986,7 @@ export function AppProvider({ children }) {
   const deleteBasCustomColumn = (colId) => {
     setBasCustomColumns((prev) => {
       const updated = prev.filter((c) => c.id !== colId);
-      localStorage.setItem('mis_v3_bas_custom_columns', JSON.stringify(updated));
+      safeWriteStorage('mis_v3_bas_custom_columns', updated);
       return updated;
     });
     showToast('Custom column removed.');
@@ -924,7 +1000,7 @@ export function AppProvider({ children }) {
         const recObj = { ...(yearObj[recordId] || {}), [colId]: value };
         yearObj[recordId] = recObj;
         const updated = { ...prev, [yearKey]: yearObj };
-        localStorage.setItem('mis_v3_bas_yearly_custom_store', JSON.stringify(updated));
+        safeWriteStorage('mis_v3_bas_yearly_custom_store', updated);
         return updated;
       });
     } else {
@@ -934,7 +1010,7 @@ export function AppProvider({ children }) {
         const customFields = { ...(currentRec.customFields || {}), [colId]: value };
         periodObj[recordId] = { ...currentRec, customFields };
         const updatedStore = { ...prev, [periodKey]: periodObj };
-        localStorage.setItem('mis_v3_bas_monthly_store', JSON.stringify(updatedStore));
+        safeWriteStorage('mis_v3_bas_monthly_store', updatedStore);
         return updatedStore;
       });
     }
@@ -946,7 +1022,7 @@ export function AppProvider({ children }) {
       const yearObj = { ...(prev[yearKey] || {}) };
       yearObj[recordId] = status;
       const updated = { ...prev, [yearKey]: yearObj };
-      localStorage.setItem('mis_v3_company_tax_return_yearly', JSON.stringify(updated));
+      safeWriteStorage('mis_v3_company_tax_return_yearly', updated);
       return updated;
     });
   };
@@ -961,7 +1037,7 @@ export function AppProvider({ children }) {
         [field === 'basSep21' ? 'periodStatus' : field]: value
       };
       const updatedStore = { ...prev, [periodKey]: periodObj };
-      localStorage.setItem('mis_v3_bas_monthly_store', JSON.stringify(updatedStore));
+      safeWriteStorage('mis_v3_bas_monthly_store', updatedStore);
       return updatedStore;
     });
 
@@ -969,7 +1045,7 @@ export function AppProvider({ children }) {
     if (['clientName', 'responsible', 'priority'].includes(field)) {
       setBasRecords((prev) => {
         const updated = prev.map((b) => (b.id === recordId ? { ...b, [field]: value } : b));
-        localStorage.setItem('mis_v3_bas_records', JSON.stringify(updated));
+        safeWriteStorage('mis_v3_bas_records', updated);
         return updated;
       });
     }
@@ -978,7 +1054,7 @@ export function AppProvider({ children }) {
     if (periodKey === '2021-09') {
       setBasRecords((prev) => {
         const updated = prev.map((b) => (b.id === recordId ? { ...b, [field]: value } : b));
-        localStorage.setItem('mis_v3_bas_records', JSON.stringify(updated));
+        safeWriteStorage('mis_v3_bas_records', updated);
         return updated;
       });
     }
@@ -991,14 +1067,14 @@ export function AppProvider({ children }) {
   const deleteBasRecordFromPeriod = (periodKey, recordId) => {
     setBasRecords((prev) => {
       const updated = prev.filter((b) => b.id !== recordId);
-      localStorage.setItem('mis_v3_bas_records', JSON.stringify(updated));
+      safeWriteStorage('mis_v3_bas_records', updated);
       return updated;
     });
     setMonthlyBasStore((prev) => {
       const periodObj = { ...(prev[periodKey] || {}) };
       delete periodObj[recordId];
       const updatedStore = { ...prev, [periodKey]: periodObj };
-      localStorage.setItem('mis_v3_bas_monthly_store', JSON.stringify(updatedStore));
+      safeWriteStorage('mis_v3_bas_monthly_store', updatedStore);
       return updatedStore;
     });
     showToast('BAS tracking entry removed.');
@@ -1011,7 +1087,7 @@ export function AppProvider({ children }) {
   const archiveBasRecord = (recordId) => {
     setBasRecords((prev) => {
       const updated = prev.map((b) => (b.id === recordId ? { ...b, archived: true } : b));
-      localStorage.setItem('mis_v3_bas_records', JSON.stringify(updated));
+      safeWriteStorage('mis_v3_bas_records', updated);
       return updated;
     });
     showToast('Client moved to Archived Clients.');
@@ -1020,7 +1096,7 @@ export function AppProvider({ children }) {
   const restoreBasRecord = (recordId) => {
     setBasRecords((prev) => {
       const updated = prev.map((b) => (b.id === recordId ? { ...b, archived: false } : b));
-      localStorage.setItem('mis_v3_bas_records', JSON.stringify(updated));
+      safeWriteStorage('mis_v3_bas_records', updated);
       return updated;
     });
     showToast('Client activated and restored to Active Clients.');
@@ -1037,16 +1113,24 @@ export function AppProvider({ children }) {
     const newId = `BAS-${Date.now().toString().slice(-4)}`;
     const newBas = {
       id: newId,
+      ...(basData.clientId !== undefined && { clientId: basData.clientId }),
       clientName: basData.clientName || 'New Client',
       responsible: basData.responsible || '',
       priority: basData.priority || 'Med',
-      basSep21: basData.basSep21 || '',
-      basStatus: basData.basStatus || 'In progress',
-      remarks: basData.remarks || ''
+      basSep21: basData.basSep21 || basData.period || '',
+      basStatus: basData.basStatus || basData.status || 'In progress',
+      remarks: basData.remarks || '',
+      ...(basData.period !== undefined && { period: basData.period }),
+      ...(basData.quarter !== undefined && { quarter: basData.quarter }),
+      ...(basData.label1A_gstOnSales !== undefined && { label1A_gstOnSales: basData.label1A_gstOnSales }),
+      ...(basData.label1B_gstOnPurchases !== undefined && { label1B_gstOnPurchases: basData.label1B_gstOnPurchases }),
+      ...(basData.labelW2_paygWithheld !== undefined && { labelW2_paygWithheld: basData.labelW2_paygWithheld }),
+      ...(basData.totalPayable !== undefined && { totalPayable: basData.totalPayable }),
+      ...(basData.status !== undefined && { status: basData.status })
     };
     setBasRecords((prev) => {
       const updated = [newBas, ...prev];
-      localStorage.setItem('mis_v3_bas_records', JSON.stringify(updated));
+      safeWriteStorage('mis_v3_bas_records', updated);
       return updated;
     });
     setMonthlyBasStore((prev) => {
@@ -1059,7 +1143,7 @@ export function AppProvider({ children }) {
         priority: basData.priority || 'Med'
       };
       const updatedStore = { ...prev, [periodKey]: periodObj };
-      localStorage.setItem('mis_v3_bas_monthly_store', JSON.stringify(updatedStore));
+      safeWriteStorage('mis_v3_bas_monthly_store', updatedStore);
       return updatedStore;
     });
     if (basData.companyTaxReturn) {
@@ -1088,7 +1172,7 @@ export function AppProvider({ children }) {
         };
       });
       const updatedStore = { ...prev, [targetPeriodKey]: targetObj };
-      localStorage.setItem('mis_v3_bas_monthly_store', JSON.stringify(updatedStore));
+      safeWriteStorage('mis_v3_bas_monthly_store', updatedStore);
       return updatedStore;
     });
     showToast(`Rolled over ${sourceData.length} client entities to ${targetPeriodKey}.`);
@@ -1179,7 +1263,7 @@ export function AppProvider({ children }) {
     };
     setDaspClients((prev) => {
       const updated = [newItem, ...prev];
-      localStorage.setItem('mis_v3_dasp_clients', JSON.stringify(updated));
+      safeWriteStorage('mis_v3_dasp_clients', updated);
       return updated;
     });
     showToast(`Added "${newItem.name}" to DASP Client.`);
@@ -1188,7 +1272,7 @@ export function AppProvider({ children }) {
   const updateDaspClientField = (id, field, value) => {
     setDaspClients((prev) => {
       const updated = prev.map((row) => (row.id === id ? { ...row, [field]: value } : row));
-      localStorage.setItem('mis_v3_dasp_clients', JSON.stringify(updated));
+      safeWriteStorage('mis_v3_dasp_clients', updated);
       return updated;
     });
   };
@@ -1196,7 +1280,7 @@ export function AppProvider({ children }) {
   const deleteDaspClient = (id) => {
     setDaspClients((prev) => {
       const updated = prev.filter((row) => row.id !== id);
-      localStorage.setItem('mis_v3_dasp_clients', JSON.stringify(updated));
+      safeWriteStorage('mis_v3_dasp_clients', updated);
       return updated;
     });
     showToast('DASP client removed.');
@@ -1226,20 +1310,21 @@ export function AppProvider({ children }) {
     });
     setMonthlyBasStore({ '2021-09': initialMap });
     setYearlyCompanyTaxReturnStore({});
-    localStorage.removeItem('mis_v3_company_tax_return_yearly');
+    try { localStorage.removeItem('mis_v3_company_tax_return_yearly'); } catch {}
     setPayRuns(initialPayRuns);
     setPayslips(initialPayslips);
     setPayslipTracking(initialPayslipTracking);
     setPendingTasks(initialPendingTasks);
     setTeamCommunications(initialTeamCommunications);
-    localStorage.setItem('mis_v3_payslip_tracking', JSON.stringify(initialPayslipTracking));
-    localStorage.setItem('mis_v3_clients', JSON.stringify(initialClients));
-    localStorage.setItem('mis_v3_bas_records', JSON.stringify(initialBasRecords));
-    localStorage.setItem('mis_bas_report_year', '2021');
-    localStorage.setItem('mis_bas_report_month', '9');
-    localStorage.setItem('mis_v3_bas_monthly_store', JSON.stringify({ '2021-09': initialMap }));
-    localStorage.setItem('mis_v3_pending_tasks', JSON.stringify(initialPendingTasks));
-    localStorage.setItem('mis_v3_team_communications', JSON.stringify(initialTeamCommunications));
+    safeWriteStorage('mis_v3_payslip_tracking', initialPayslipTracking);
+    safeWriteStorage('mis_v3_clients', initialClients);
+    safeWriteStorage('mis_v3_bas_records', initialBasRecords);
+    safeWriteStringStorage('mis_bas_report_year', '2021');
+    safeWriteStringStorage('mis_bas_report_month', '9');
+    safeWriteStorage('mis_v3_bas_monthly_store', { '2021-09': initialMap });
+    safeWriteStorage('mis_v3_pending_tasks', initialPendingTasks);
+    safeWriteStorage('mis_v3_team_communications', initialTeamCommunications);
+    stateApi.reset().catch(() => {});
     showToast("MIS data reset to clean initial tracking sheet state.");
   };
 

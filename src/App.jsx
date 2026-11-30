@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { useApp } from './context/AppContext';
+import ErrorBoundary from './components/common/ErrorBoundary';
 import Sidebar from './components/layout/Sidebar';
 
 // Modals
@@ -27,7 +28,8 @@ export default function App() {
   const { toast, sidebarVisible, toggleSidebar } = useApp();
 
   return (
-    <div className="min-h-screen bg-surface font-body-md text-on-surface antialiased flex flex-col overflow-x-hidden">
+    <ErrorBoundary>
+      <div className="min-h-screen bg-surface font-body-md text-on-surface antialiased flex flex-col overflow-x-hidden">
       {/* Sidebar Rail */}
       <Sidebar mobileOpen={mobileOpen} setMobileOpen={setMobileOpen} />
 
@@ -102,6 +104,7 @@ export default function App() {
           <span className="font-label-md text-xs font-semibold">{toast.message}</span>
         </div>
       )}
-    </div>
+      </div>
+    </ErrorBoundary>
   );
 }

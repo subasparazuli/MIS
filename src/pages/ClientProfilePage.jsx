@@ -550,18 +550,26 @@ export default function ClientProfilePage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-outline-variant/15">
-                  {clientBas.map((b) => (
-                    <tr key={b.id} className="hover:bg-surface-container-low/50">
-                      <td className="py-3 px-3 font-semibold text-on-surface">{b.period}</td>
-                      <td className="py-3 px-3 text-right">${b.label1A_gstOnSales.toLocaleString()}</td>
-                      <td className="py-3 px-3 text-right text-emerald-700">${b.label1B_gstOnPurchases.toLocaleString()}</td>
-                      <td className="py-3 px-3 text-right">${b.labelW2_paygWithheld.toLocaleString()}</td>
-                      <td className="py-3 px-3 text-right font-bold text-on-surface">${b.totalPayable.toLocaleString()}</td>
-                      <td className="py-3 px-3">
-                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-surface-container text-on-surface">
-                          {b.status}
-                        </span>
-                      </td>
+                  {clientBas.map((b) => {
+                    const gstSales = Number(b.label1A_gstOnSales ?? 0);
+                    const gstPurchases = Number(b.label1B_gstOnPurchases ?? 0);
+                    const paygWithheld = Number(b.labelW2_paygWithheld ?? 0);
+                    const totalPayable = Number(b.totalPayable ?? 0);
+                    const periodLabel = b.period || b.quarter || b.basSep21 || 'Tracking Sheet';
+                    const statusLabel = b.status || b.basStatus || b.companyTaxReturn || 'Tracked';
+
+                    return (
+                      <tr key={b.id} className="hover:bg-surface-container-low/50">
+                        <td className="py-3 px-3 font-semibold text-on-surface">{periodLabel}</td>
+                        <td className="py-3 px-3 text-right">${gstSales.toLocaleString()}</td>
+                        <td className="py-3 px-3 text-right text-emerald-700">${gstPurchases.toLocaleString()}</td>
+                        <td className="py-3 px-3 text-right">${paygWithheld.toLocaleString()}</td>
+                        <td className="py-3 px-3 text-right font-bold text-on-surface">${totalPayable.toLocaleString()}</td>
+                        <td className="py-3 px-3">
+                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-surface-container text-on-surface">
+                            {statusLabel}
+                          </span>
+                        </td>
                       <td className="py-3 px-3 text-right">
                         <button
                           type="button"
@@ -572,7 +580,8 @@ export default function ClientProfilePage() {
                         </button>
                       </td>
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

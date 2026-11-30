@@ -59,7 +59,36 @@ export default function ClientsPage() {
 
           <button
             type="button"
-            onClick={() => showToast(`Exported ${filteredClients.length} Australian entity records to CSV.`)}
+            onClick={() => {
+              const escapeCsv = (val) => {
+                const str = String(val ?? '');
+                return /[",\r\n]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
+              };
+              const headers = ['ID', 'Name', 'Entity Type', 'ABN/TFN', 'Director/Contact', 'Email', 'Phone', 'Services', 'Status', 'Partner'];
+              const rows = filteredClients.map((c) => [
+                c.id,
+                c.name,
+                c.entityType,
+                c.abn || c.tfn || '',
+                c.director || '',
+                c.email || '',
+                c.phone || '',
+                Array.isArray(c.services) ? c.services.join('; ') : (c.services || ''),
+                c.status || 'Active',
+                c.partner || '',
+              ].map(escapeCsv).join(','));
+              const csv = [headers.join(','), ...rows].join('\r\n');
+              const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+              const url = URL.createObjectURL(blob);
+              const link = document.createElement('a');
+              link.href = url;
+              link.download = 'Clients_Directory.csv';
+              document.body.appendChild(link);
+              link.click();
+              document.body.removeChild(link);
+              URL.revokeObjectURL(url);
+              showToast(`Exported ${filteredClients.length} Australian entity records to CSV.`);
+            }}
             className="h-9 px-3 bg-surface-container hover:bg-surface-container-high text-on-surface rounded-lg text-xs font-semibold flex items-center gap-1.5 border border-outline-variant/30 shadow-xs transition"
           >
             <span className="material-symbols-outlined text-[18px] text-secondary">file_download</span>

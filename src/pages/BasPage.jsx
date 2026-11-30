@@ -1024,6 +1024,22 @@ export default function BasPage() {
 
             <button
               type="button"
+              onClick={() => setShowAddModal(true)}
+              className="h-7 px-2.5 rounded-lg text-xs font-semibold bg-primary hover:bg-primary/90 text-on-primary flex items-center gap-1 transition"
+            >
+              <span className="material-symbols-outlined text-[14px]">add</span>
+              <span>Add Record</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowRolloverModal(true)}
+              className="h-7 px-2.5 rounded-lg text-xs font-semibold bg-surface-container-lowest hover:bg-surface-container text-on-surface border border-outline-variant/30 flex items-center gap-1 transition"
+            >
+              <span className="material-symbols-outlined text-[14px] text-secondary">content_copy</span>
+              <span>Rollover</span>
+            </button>
+            <button
+              type="button"
               onClick={() => setShowStaffWorkload(!showStaffWorkload)}
               className="h-7 px-2.5 rounded-lg text-xs font-semibold bg-surface-container-lowest hover:bg-surface-container text-on-surface border border-outline-variant/30 flex items-center gap-1 transition"
             >

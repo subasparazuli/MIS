@@ -37,6 +37,7 @@ pids/
 *.pid
 *.seed
 *.pid.lock
+server/data/
 
 # Editor directories and files
 .vscode/*

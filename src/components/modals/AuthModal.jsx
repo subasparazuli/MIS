@@ -10,33 +10,59 @@ export default function AuthModal() {
   // Form Fields
   const [name, setName] = useState('');
   const [email, setEmail] = useState('manoj.khanal@apexledger.com.au');
-  const [password, setPassword] = useState('••••••••');
+  const [password, setPassword] = useState('LedgerPoint2026!');
+  const [signupPassword, setSignupPassword] = useState('');
   const [title, setTitle] = useState('');
   const [phone, setPhone] = useState('');
+  const [errorMsg, setErrorMsg] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   if (activeModal !== 'auth') return null;
 
-  const handleLoginSubmit = (e) => {
+  const handleLoginSubmit = async (e) => {
     e.preventDefault();
-    login(email, selectedRole);
+    setErrorMsg('');
+    setSubmitting(true);
+    try {
+      const res = await login(email, password, selectedRole);
+      if (res && !res.ok) setErrorMsg(res.error || 'Login failed.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
-  const handleSignupSubmit = (e) => {
+  const handleSignupSubmit = async (e) => {
     e.preventDefault();
-    if (!name.trim() || !email.trim()) return;
-    signup({
-      name: name.trim(),
-      email: email.trim(),
-      role: selectedRole,
-      title: title.trim() || (selectedRole === 'Admin' ? 'Partner / Tax Agent' : 'Staff Accountant'),
-      phone: phone.trim()
-    });
+    if (!name.trim() || !email.trim() || !signupPassword) return;
+    setErrorMsg('');
+    setSubmitting(true);
+    try {
+      const res = await signup({
+        name: name.trim(),
+        email: email.trim(),
+        password: signupPassword,
+        role: selectedRole,
+        title: title.trim() || (selectedRole === 'Admin' ? 'Partner / Tax Agent' : 'Staff Accountant'),
+        phone: phone.trim()
+      });
+      if (res && !res.ok) setErrorMsg(res.error || 'Sign up failed.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
-  const handleQuickLogin = (presetEmail, role) => {
+  const handleQuickLogin = async (presetEmail, role) => {
     setEmail(presetEmail);
+    setPassword('LedgerPoint2026!');
     setSelectedRole(role);
-    login(presetEmail, role);
+    setErrorMsg('');
+    setSubmitting(true);
+    try {
+      const res = await login(presetEmail, 'LedgerPoint2026!', role);
+      if (res && !res.ok) setErrorMsg(res.error || 'Quick login failed.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -107,6 +133,11 @@ export default function AuthModal() {
 
         {/* Content Body */}
         <div className="p-space-lg flex flex-col gap-3">
+          {errorMsg && (
+            <div className="px-3 py-2 rounded-lg bg-error/10 border border-error/30 text-error text-xs font-medium">
+              {errorMsg}
+            </div>
+          )}
           {/* Quick Demo Credentials */}
           <div className="p-2.5 rounded-xl bg-surface-container-low border border-outline-variant/20">
             <span className="text-[10px] uppercase font-bold text-secondary block mb-1.5">
@@ -260,6 +291,21 @@ export default function AuthModal() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="sobina@apexledger.com.au"
+                  className="w-full h-9 px-3 rounded-lg bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface focus:outline-none focus:ring-1 focus:ring-primary"
+                />
+              </div>
+
+              <div>
+                <label className="text-xs font-bold text-on-surface block mb-1">
+                  Password *
+                </label>
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  value={signupPassword}
+                  onChange={(e) => setSignupPassword(e.target.value)}
+                  placeholder="Minimum 6 characters"
                   className="w-full h-9 px-3 rounded-lg bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface focus:outline-none focus:ring-1 focus:ring-primary"
                 />
               </div>
