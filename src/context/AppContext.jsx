@@ -334,11 +334,18 @@ export function AppProvider({ children }) {
 
   // Navigation & Interactive UI state
   const [activeModal, setActiveModal] = useState(null);
+  const [authModalView, setAuthModalView] = useState('login');
+  const [isLoggedOutGate, setIsLoggedOutGate] = useState(false);
   const [selectedPayslip, setSelectedPayslip] = useState(null);
   const [selectedBas, setSelectedBas] = useState(null);
   const [period, setPeriod] = useState("Q3 FY24 (Jan - Mar)");
   const [globalSearch, setGlobalSearch] = useState("");
   const [toast, setToast] = useState(null);
+
+  const openAuthModal = (view = 'login') => {
+    setAuthModalView(view);
+    setActiveModal('auth');
+  };
 
   // Sidebar Visibility State (Show/Hide)
   const [sidebarVisible, setSidebarVisible] = useState(() => safeReadStorage('mis_sidebar_visible', true));
@@ -499,31 +506,71 @@ export function AppProvider({ children }) {
   };
 
   // Auth & Role Handlers (backed by Node API)
-  const login = async (email, password, role = 'Admin') => {
+  const login = async (email, password) => {
     try {
       const res = await authApi.login({ email, password });
       setAuthToken(res.token);
       setCurrentUser(res.user);
-      showToast(`Logged in successfully as ${res.user.name} (${res.user.role}).`);
+      setIsLoggedOutGate(false);
+      showToast(`Signed in as ${res.user.name}.`);
       setActiveModal(null);
       return { ok: true, user: res.user };
     } catch (err) {
-      const msg = err?.message || 'Invalid email or password.';
+      const msg = err?.message || 'Invalid credentials.';
       showToast(msg, 'error');
       return { ok: false, error: msg };
     }
   };
 
-  const signup = async ({ name, email, password, role, title, phone }) => {
+  const signup = async ({ name, email, password, confirmPassword }) => {
     try {
-      const res = await authApi.signup({ name, email, password, role, title, phone });
+      const res = await authApi.signup({ name, email, password, confirmPassword });
       setAuthToken(res.token);
       setCurrentUser(res.user);
-      showToast(`Account registered and active as ${res.user.name} (${res.user.role}).`);
-      setActiveModal(null);
+      setIsLoggedOutGate(false);
       return { ok: true, user: res.user };
     } catch (err) {
       const msg = err?.message || 'Unable to create account.';
+      showToast(msg, 'error');
+      return { ok: false, error: msg };
+    }
+  };
+
+  const ssoLogin = async (email) => {
+    try {
+      const res = await authApi.sso({ email });
+      setAuthToken(res.token);
+      setCurrentUser(res.user);
+      setIsLoggedOutGate(false);
+      showToast(`Signed in with SSO as ${res.user.name}.`);
+      setActiveModal(null);
+      return { ok: true, user: res.user };
+    } catch (err) {
+      const msg = err?.message || 'SSO login failed.';
+      showToast(msg, 'error');
+      return { ok: false, error: msg };
+    }
+  };
+
+  const resetPassword = async ({ email, newPassword, confirmPassword }) => {
+    try {
+      await authApi.resetPassword({ email, newPassword, confirmPassword });
+      showToast('Password updated. You can now sign in.');
+      return { ok: true };
+    } catch (err) {
+      const msg = err?.message || 'Unable to reset password.';
+      showToast(msg, 'error');
+      return { ok: false, error: msg };
+    }
+  };
+
+  const changePassword = async ({ currentPassword, newPassword, confirmPassword }) => {
+    try {
+      await authApi.changePassword({ currentPassword, newPassword, confirmPassword });
+      showToast('Password changed successfully.');
+      return { ok: true };
+    } catch (err) {
+      const msg = err?.message || 'Unable to change password.';
       showToast(msg, 'error');
       return { ok: false, error: msg };
     }
@@ -540,7 +587,10 @@ export function AppProvider({ children }) {
       phone: "-",
       avatar: "GU"
     });
-    showToast("Logged out. You are now browsing in visitor mode.");
+    setIsLoggedOutGate(true);
+    setSidebarVisible(true);
+    setAuthModalView('login');
+    setActiveModal('auth');
   };
 
   // Dynamic Service Types Handlers
@@ -1345,6 +1395,9 @@ export function AppProvider({ children }) {
         currentUser,
         login,
         signup,
+        ssoLogin,
+        resetPassword,
+        changePassword,
         logout,
         sampleUsers,
 
@@ -1461,6 +1514,11 @@ export function AppProvider({ children }) {
         // Global UI
         activeModal,
         setActiveModal,
+        authModalView,
+        setAuthModalView,
+        openAuthModal,
+        isLoggedOutGate,
+        setIsLoggedOutGate,
         period,
         setPeriod,
         globalSearch,

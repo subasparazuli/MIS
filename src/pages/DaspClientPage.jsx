@@ -35,13 +35,13 @@ export default function DaspClientPage() {
   return (
     <div className="flex flex-col w-full pb-16">
       {/* Page Title */}
-      <div className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-outline-variant/20 mb-4">
+      <div className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-outline-variant/20 mb-5">
         <h1 className="font-headline-lg text-2xl lg:text-3xl font-bold text-on-surface tracking-tight">
           DASP Client
         </h1>
 
-        <div className="relative w-full sm:w-64">
-          <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-secondary text-[16px]">
+        <div className="relative w-full sm:w-72">
+          <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-secondary text-[18px]">
             search
           </span>
           <input
@@ -49,7 +49,7 @@ export default function DaspClientPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search..."
-            className="w-full h-8 pl-8 pr-3 rounded-lg bg-surface-container-lowest text-xs text-on-surface border border-outline-variant/30 focus:border-primary focus:outline-none"
+            className="w-full h-10 pl-9 pr-3.5 rounded-xl bg-surface-container-lowest text-sm text-on-surface border border-outline-variant/40 focus:border-primary focus:outline-none"
           />
         </div>
       </div>
@@ -57,7 +57,7 @@ export default function DaspClientPage() {
       {/* Simple Add Client Row */}
       <form
         onSubmit={handleAdd}
-        className="bg-surface-container-lowest rounded-xl border border-outline-variant/30 p-3 mb-4 shadow-2xs flex flex-wrap items-center gap-2"
+        className="bg-surface-container-lowest rounded-2xl border border-outline-variant/30 p-4 mb-5 shadow-2xs flex flex-wrap items-center gap-3"
       >
         <input
           type="text"
@@ -65,13 +65,13 @@ export default function DaspClientPage() {
           onChange={(e) => setNewName(e.target.value)}
           placeholder="Client name..."
           required
-          className="flex-1 min-w-[180px] h-8 px-3 rounded-lg bg-surface-container-low text-xs text-on-surface border border-outline-variant/20 focus:border-primary focus:outline-none"
+          className="flex-1 min-w-[200px] h-10 px-3.5 rounded-xl bg-surface-container-low text-sm text-on-surface border border-outline-variant/30 focus:border-primary focus:outline-none"
         />
 
         <select
           value={newStatus}
           onChange={(e) => setNewStatus(e.target.value)}
-          className="h-8 px-2.5 rounded-lg bg-surface-container text-xs font-semibold text-on-surface border border-outline-variant/30 focus:outline-none cursor-pointer"
+          className="h-10 px-3 rounded-xl bg-surface-container text-sm font-semibold text-on-surface border border-outline-variant/30 focus:outline-none cursor-pointer"
         >
           <option value="In progress">In progress</option>
           <option value="Completed">Completed</option>
@@ -80,7 +80,7 @@ export default function DaspClientPage() {
         <select
           value={newFeeStatus}
           onChange={(e) => setNewFeeStatus(e.target.value)}
-          className="h-8 px-2.5 rounded-lg bg-surface-container text-xs font-semibold text-on-surface border border-outline-variant/30 focus:outline-none cursor-pointer"
+          className="h-10 px-3 rounded-xl bg-surface-container text-sm font-semibold text-on-surface border border-outline-variant/30 focus:outline-none cursor-pointer"
         >
           <option value="Unpaid">Unpaid</option>
           <option value="Paid">Paid</option>

@@ -20,6 +20,7 @@ import {
 
 const POSTGRES_URL = process.env.DATABASE_URL || process.env.POSTGRES_URL || '';
 const DEFAULT_DEMO_PASSWORD = process.env.DEMO_USER_PASSWORD || 'LedgerPoint2026!';
+const ADMIN_SECRET_PASSWORD = process.env.ADMIN_PASSWORD || DEFAULT_DEMO_PASSWORD;
 
 function buildInitialBasMonthlyStore() {
   const initialMap = {};
@@ -119,11 +120,12 @@ async function createSqliteAdapter() {
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
     for (const u of sampleUsers) {
+      const initialPwd = u.role === 'Admin' ? ADMIN_SECRET_PASSWORD : DEFAULT_DEMO_PASSWORD;
       insertUser.run(
         u.id,
         u.name,
         u.email.toLowerCase(),
-        hashPassword(DEFAULT_DEMO_PASSWORD),
+        hashPassword(initialPwd),
         u.role || 'User',
         u.title || '',
         u.phone || '',
@@ -149,8 +151,18 @@ async function createSqliteAdapter() {
     async getUserByEmail(email) {
       return db.prepare('SELECT * FROM users WHERE LOWER(email) = LOWER(?)').get(email) || null;
     },
+    async getUserByIdentifier(identifier) {
+      return (
+        db
+          .prepare('SELECT * FROM users WHERE LOWER(email) = LOWER(?) OR LOWER(name) = LOWER(?)')
+          .get(identifier, identifier) || null
+      );
+    },
     async getUserById(id) {
       return db.prepare('SELECT * FROM users WHERE id = ?').get(id) || null;
+    },
+    async updateUserPassword(id, passwordHash) {
+      db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(passwordHash, id);
     },
     async createUser(user) {
       db.prepare(`
@@ -233,13 +245,14 @@ async function createPostgresAdapter() {
   const countRows = await sql`SELECT COUNT(*)::int AS count FROM users`;
   if ((countRows[0]?.count || 0) === 0) {
     for (const u of sampleUsers) {
+      const initialPwd = u.role === 'Admin' ? ADMIN_SECRET_PASSWORD : DEFAULT_DEMO_PASSWORD;
       await sql`
         INSERT INTO users (id, name, email, password_hash, role, title, phone, avatar, created_at)
         VALUES (
           ${u.id},
           ${u.name},
           ${u.email.toLowerCase()},
-          ${hashPassword(DEFAULT_DEMO_PASSWORD)},
+          ${hashPassword(initialPwd)},
           ${u.role || 'User'},
           ${u.title || ''},
           ${u.phone || ''},
@@ -269,9 +282,20 @@ async function createPostgresAdapter() {
       const rows = await sql`SELECT * FROM users WHERE LOWER(email) = LOWER(${email}) LIMIT 1`;
       return rows[0] || null;
     },
+    async getUserByIdentifier(identifier) {
+      const rows = await sql`
+        SELECT * FROM users
+        WHERE LOWER(email) = LOWER(${identifier}) OR LOWER(name) = LOWER(${identifier})
+        LIMIT 1
+      `;
+      return rows[0] || null;
+    },
     async getUserById(id) {
       const rows = await sql`SELECT * FROM users WHERE id = ${id} LIMIT 1`;
       return rows[0] || null;
+    },
+    async updateUserPassword(id, passwordHash) {
+      await sql`UPDATE users SET password_hash = ${passwordHash} WHERE id = ${id}`;
     },
     async createUser(user) {
       await sql`

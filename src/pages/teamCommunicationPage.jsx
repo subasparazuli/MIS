@@ -337,7 +337,7 @@ export default function QuickViewPage() {
     return parts.map((part, i) => {
       if (part.startsWith('@')) {
         return (
-          <span key={i} className="inline-block px-1.5 py-0.5 rounded bg-primary/10 text-primary font-bold text-[11px] mx-0.5">
+          <span key={i} className="inline-block px-1.5 py-0.5 rounded-md bg-primary/10 text-primary font-semibold text-sm mx-0.5">
             {part}
           </span>
         );
@@ -348,11 +348,59 @@ export default function QuickViewPage() {
 
   return (
     <div className="flex flex-col w-full pb-16">
-      {/* Page Title */}
-      <div className="py-3 flex items-center justify-between border-b border-outline-variant/20 mb-4">
+      {/* Page Title & Modern Chat Filter Bar */}
+      <div className="py-4 flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-outline-variant/20 mb-6">
         <h1 className="font-headline-lg text-2xl lg:text-3xl font-bold text-on-surface tracking-tight">
           Team Communications
         </h1>
+
+        <div className="flex flex-wrap items-center gap-3">
+          {/* Status Filter Pills */}
+          <div className="inline-flex items-center p-1 rounded-xl bg-surface-container-low border border-outline-variant/30">
+            {[
+              { id: 'all', label: 'All', count: teamCommunications.length },
+              { id: 'open', label: 'Open', count: openIssuesCount },
+              { id: 'resolved', label: 'Resolved', count: teamCommunications.length - openIssuesCount },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setComStatusFilter(tab.id)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 ${
+                  comStatusFilter === tab.id
+                    ? 'bg-surface-container-lowest text-on-surface shadow-2xs'
+                    : 'text-secondary hover:text-on-surface'
+                }`}
+              >
+                <span>{tab.label}</span>
+                <span className="text-[11px] text-secondary font-medium">{tab.count}</span>
+              </button>
+            ))}
+          </div>
+
+          {/* Search Input */}
+          <div className="relative w-full sm:w-64">
+            <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-secondary text-[18px]">
+              search
+            </span>
+            <input
+              type="text"
+              value={comSearch}
+              onChange={(e) => setComSearch(e.target.value)}
+              placeholder="Search messages..."
+              className="w-full h-10 pl-9 pr-8 rounded-xl bg-surface-container-lowest text-sm text-on-surface border border-outline-variant/40 focus:border-primary focus:outline-none"
+            />
+            {comSearch && (
+              <button
+                type="button"
+                onClick={() => setComSearch('')}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-secondary hover:text-on-surface"
+              >
+                <span className="material-symbols-outlined text-[16px]">close</span>
+              </button>
+            )}
+          </div>
+        </div>
       </div>
 
       {/* Modern 2-View Segmented Switcher (Preserved - unlinked when SHOW_PENDING_TASKS is false) */}
@@ -704,55 +752,43 @@ export default function QuickViewPage() {
         )}
 
         {/* ===================================================================== */}
-        {/* VIEW 2: TEAM COMMUNICATIONS (CHAT-LIKE INTERFACE) */}
+        {/* VIEW 2: TEAM COMMUNICATIONS (MODERN CHAT INTERFACE) */}
         {/* ===================================================================== */}
         {(!SHOW_PENDING_TASKS || activeView === 'communications' || activeView === 'split') && (
-          <div className="flex flex-col w-full">
-            {/* Chat Composer */}
-            <div id="com-composer" className="bg-surface-container-lowest rounded-xl border border-outline-variant/30 p-3 mb-4 shadow-xs">
-              <form onSubmit={handlePostCommunication} className="flex flex-col gap-2.5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 text-xs">
-                    <span className="material-symbols-outlined text-[16px] text-primary">edit_note</span>
-                    <span className="text-[11px] font-bold text-secondary uppercase tracking-wider">New Message</span>
-                  </div>
-
-                  <div className="flex items-center gap-1.5 text-xs">
-                    <span className="text-secondary text-[11px] font-medium">Initial Status:</span>
-                    <select
-                      value={comForm.status}
-                      onChange={(e) => setComForm({ ...comForm, status: e.target.value })}
-                      className="h-6 px-1.5 text-xs font-bold rounded bg-surface-container text-on-surface border border-outline-variant/30 focus:outline-none"
-                    >
-                      <option value="Open">Open</option>
-                      <option value="In Progress">In Progress</option>
-                      <option value="Waiting on Client">Waiting on Client</option>
-                      <option value="Resolved">Resolved</option>
-                    </select>
-                  </div>
-                </div>
-
-                {/* Message input */}
+          <div className="flex flex-col w-full max-w-5xl mx-auto">
+            {/* Modern Chat Composer */}
+            <div
+              id="com-composer"
+              className="bg-surface-container-lowest rounded-2xl border border-outline-variant/40 p-4 sm:p-5 mb-6 shadow-xs"
+            >
+              <form onSubmit={handlePostCommunication} className="flex flex-col gap-3.5">
                 <textarea
                   rows={2}
                   value={comForm.content}
                   onChange={(e) => setComForm({ ...comForm, content: e.target.value })}
-                  placeholder="Post an instruction, comment, issue, or update for the team... Mention with @Name or click helper tags below"
-                  className="w-full text-xs px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/30 focus:border-primary focus:outline-none text-on-surface resize-none"
+                  onKeyDown={(e) => {
+                    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                      handlePostCommunication(e);
+                    }
+                  }}
+                  placeholder="Write a message to your team... (Ctrl+Enter to send)"
+                  className="w-full text-sm leading-relaxed px-4 py-3 rounded-xl bg-surface-container-low/70 border border-outline-variant/30 focus:border-primary focus:bg-surface-container-lowest focus:outline-none text-on-surface resize-none transition"
                 />
 
-                {/* Helpers Bar: Tag Client, Tag Task, @Mention Member */}
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-outline-variant/15 text-xs">
+                {/* Composer Toolbar */}
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                   <div className="flex flex-wrap items-center gap-2">
                     {/* Tag Client */}
-                    <div className="flex items-center gap-1">
-                      <span className="material-symbols-outlined text-[15px] text-secondary">business</span>
+                    <div className="relative flex items-center">
+                      <span className="material-symbols-outlined text-[16px] text-secondary absolute left-2.5 pointer-events-none">
+                        business
+                      </span>
                       <select
                         value={comForm.clientTagName}
                         onChange={(e) => setComForm({ ...comForm, clientTagName: e.target.value })}
-                        className="h-6 px-1.5 rounded bg-surface-container text-[11px] text-on-surface border border-outline-variant/20 max-w-[160px] truncate"
+                        className="h-9 pl-8 pr-3 rounded-xl bg-surface-container-low hover:bg-surface-container text-xs font-medium text-on-surface border border-outline-variant/30 max-w-[180px] truncate focus:outline-none cursor-pointer transition"
                       >
-                        <option value="">Tag Client...</option>
+                        <option value="">Client</option>
                         {allClientOptions.map((c) => (
                           <option key={c.name} value={c.name}>{c.name}</option>
                         ))}
@@ -760,259 +796,275 @@ export default function QuickViewPage() {
                     </div>
 
                     {/* Tag Service */}
-                    <div className="flex items-center gap-1">
-                      <span className="material-symbols-outlined text-[15px] text-secondary">work</span>
+                    <div className="relative flex items-center">
+                      <span className="material-symbols-outlined text-[16px] text-secondary absolute left-2.5 pointer-events-none">
+                        work
+                      </span>
                       <select
                         value={comForm.serviceTagId}
                         onChange={(e) => setComForm({ ...comForm, serviceTagId: e.target.value })}
-                        className="h-6 px-1.5 rounded bg-surface-container text-[11px] text-on-surface border border-outline-variant/20 max-w-[150px] truncate"
+                        className="h-9 pl-8 pr-3 rounded-xl bg-surface-container-low hover:bg-surface-container text-xs font-medium text-on-surface border border-outline-variant/30 max-w-[170px] truncate focus:outline-none cursor-pointer transition"
                       >
-                        <option value="">Tag Service...</option>
+                        <option value="">Service</option>
                         {serviceOptions.map((s) => (
                           <option key={s.id} value={s.id}>{s.name}</option>
                         ))}
                       </select>
                     </div>
 
-                    {/* Quick Mention dropdown */}
-                    <div className="flex items-center gap-1">
-                      <span className="material-symbols-outlined text-[15px] text-primary">alternate_email</span>
+                    {/* Quick Mention */}
+                    <div className="relative flex items-center">
+                      <span className="material-symbols-outlined text-[16px] text-secondary absolute left-2.5 pointer-events-none">
+                        alternate_email
+                      </span>
                       <select
                         onChange={(e) => {
                           if (e.target.value) handleInsertMention(e.target.value);
                           e.target.value = '';
                         }}
-                        className="h-6 px-1.5 rounded bg-primary/10 text-[11px] text-primary font-bold border border-primary/20 cursor-pointer"
+                        className="h-9 pl-8 pr-3 rounded-xl bg-surface-container-low hover:bg-surface-container text-xs font-medium text-on-surface border border-outline-variant/30 focus:outline-none cursor-pointer transition"
                         defaultValue=""
                       >
-                        <option value="" disabled>@ Mention...</option>
+                        <option value="" disabled>Mention</option>
                         {TEAM_MEMBERS.map((m) => (
                           <option key={m} value={m}>@{m}</option>
                         ))}
                       </select>
                     </div>
+
+                    {/* Status selector */}
+                    <select
+                      value={comForm.status}
+                      onChange={(e) => setComForm({ ...comForm, status: e.target.value })}
+                      className="h-9 px-3 text-xs font-medium rounded-xl bg-surface-container-low hover:bg-surface-container text-on-surface border border-outline-variant/30 focus:outline-none cursor-pointer transition"
+                    >
+                      <option value="Open">Open</option>
+                      <option value="In Progress">In Progress</option>
+                      <option value="Waiting on Client">Waiting on Client</option>
+                      <option value="Resolved">Resolved</option>
+                    </select>
                   </div>
 
                   <button
                     type="submit"
-                    className="h-7 px-3.5 bg-primary hover:bg-primary-container text-on-primary rounded-lg text-xs font-bold uppercase tracking-wider transition shadow-2xs flex items-center gap-1 ml-auto"
+                    className="h-9 px-4 bg-primary hover:bg-primary/90 text-on-primary rounded-xl text-sm font-semibold transition flex items-center gap-1.5 ml-auto"
                   >
-                    <span className="material-symbols-outlined text-[15px]">send</span>
-                    <span>Post</span>
+                    <span>Send</span>
+                    <span className="material-symbols-outlined text-[16px]">send</span>
                   </button>
                 </div>
               </form>
             </div>
 
-            {/* Chat Stream Feed */}
-            <div className="flex flex-col gap-3">
+            {/* Modern Chat Stream */}
+            <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant/35 divide-y divide-outline-variant/20 shadow-2xs overflow-hidden">
               {filteredCommunications.map((com) => {
                 const isExpanded = expandedThreads[com.id] || (com.responses && com.responses.length > 0);
                 const replyState = replyInputs[com.id] || { content: '', statusChange: '' };
+                const statusPillClass =
+                  com.status === 'Resolved'
+                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200/80'
+                    : com.status === 'In Progress'
+                      ? 'bg-amber-50 text-amber-800 border-amber-200/80'
+                      : com.status === 'Waiting on Client'
+                        ? 'bg-indigo-50 text-indigo-700 border-indigo-200/80'
+                        : 'bg-surface-container text-on-surface border-outline-variant/40';
 
                 return (
                   <div
                     key={com.id}
-                    className={`p-3.5 rounded-xl border transition shadow-2xs ${com.status === 'Resolved'
-                        ? 'bg-surface-container-lowest/70 border-outline-variant/20'
-                        : com.status === 'In Progress'
-                          ? 'bg-amber-50/20 border-amber-200'
-                          : com.status === 'Waiting on Client'
-                            ? 'bg-purple-50/20 border-purple-200'
-                            : 'bg-surface-container-lowest border-outline-variant/30'
-                      }`}
+                    className="group p-5 sm:p-6 hover:bg-surface-container-low/40 transition-colors"
                   >
-                    {/* Header: Author, Avatar, Status */}
-                    <div className="flex items-start justify-between gap-2 mb-2">
-                      <div className="flex items-center gap-2">
-                        {/* Avatar */}
-                        <div className="w-7 h-7 rounded-full bg-primary/15 text-primary font-bold flex items-center justify-center text-xs shrink-0">
-                          {com.author?.avatar || (com.author?.name ? com.author.name.slice(0, 2).toUpperCase() : 'US')}
-                        </div>
-                        <div>
-                          <div className="flex items-center gap-1.5">
-                            <span className="text-xs font-bold text-on-surface">
+                    <div className="flex items-start gap-3.5">
+                      {/* Avatar */}
+                      <div className="w-10 h-10 rounded-full bg-surface-container text-on-surface font-bold flex items-center justify-center text-xs shrink-0 border border-outline-variant/30">
+                        {com.author?.avatar || (com.author?.name ? com.author.name.slice(0, 2).toUpperCase() : 'US')}
+                      </div>
+
+                      {/* Message Content Column */}
+                      <div className="flex-1 min-w-0">
+                        {/* Top Row: Name, Time & Status */}
+                        <div className="flex items-start justify-between gap-3 mb-1.5">
+                          <div className="flex flex-wrap items-baseline gap-2 min-w-0">
+                            <span className="text-sm font-semibold text-on-surface">
                               {com.author?.name || 'Team Member'}
                             </span>
-                            <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-surface-container text-secondary">
-                              {com.author?.role || 'Staff'}
+                            {com.author?.role && (
+                              <span className="text-xs text-secondary font-medium">
+                                {com.author.role}
+                              </span>
+                            )}
+                            <span className="text-xs text-secondary/80">
+                              {com.createdAt}
                             </span>
                           </div>
-                          <span className="text-[10px] text-secondary">
-                            {com.createdAt}
-                          </span>
-                        </div>
-                      </div>
 
-                      {/* Status badge dropdown */}
-                      <div className="flex items-center gap-1.5 flex-wrap justify-end">
-                        <select
-                          value={com.status || 'Open'}
-                          onChange={(e) => updateCommunicationStatus(com.id, e.target.value)}
-                          className={`text-[10px] font-bold px-2 py-0.5 rounded border transition focus:outline-none cursor-pointer ${com.status === 'Resolved'
-                              ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
-                              : com.status === 'In Progress'
-                                ? 'bg-amber-50 text-amber-900 border-amber-300'
-                                : com.status === 'Waiting on Client'
-                                  ? 'bg-purple-50 text-purple-900 border-purple-300'
-                                  : 'bg-red-50 text-red-900 border-red-300'
-                            }`}
-                        >
-                          <option value="Open">Open</option>
-                          <option value="In Progress">In Progress</option>
-                          <option value="Waiting on Client">Waiting on Client</option>
-                          <option value="Resolved">Resolved</option>
-                        </select>
-                      </div>
-                    </div>
-
-                    {/* Tagged Pills: Client & Service */}
-                    {(com.clientTag || com.serviceTag || com.taskTag) && (
-                      <div className="flex flex-wrap items-center gap-2 mb-2 text-xs">
-                        {com.clientTag && (
-                          <button
-                            type="button"
-                            onClick={() => handleInspectClient(com.clientTag.id)}
-                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-surface-container text-primary font-semibold text-[11px] hover:bg-surface-container-high transition"
-                          >
-                            <span className="material-symbols-outlined text-[13px]">business</span>
-                            <span>{com.clientTag.name}</span>
-                          </button>
-                        )}
-
-                        {com.serviceTag && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-indigo-50 text-indigo-900 border border-indigo-200 font-semibold text-[11px]">
-                            <span className="material-symbols-outlined text-[13px]">work</span>
-                            <span>{com.serviceTag.name}</span>
-                          </span>
-                        )}
-
-                        {com.taskTag && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-purple-50 text-purple-900 border border-purple-200 font-medium text-[11px]">
-                            <span className="material-symbols-outlined text-[13px]">task_alt</span>
-                            <span>{com.taskTag.title}</span>
-                          </span>
-                        )}
-                      </div>
-                    )}
-
-                    {/* Message Body */}
-                    <p className="text-xs text-on-surface leading-relaxed mb-2.5">
-                      {renderMessageContent(com.content)}
-                    </p>
-
-                    {/* Thread Responses List */}
-                    {com.responses && com.responses.length > 0 && isExpanded && (
-                      <div className="pl-3 border-l-2 border-primary/30 space-y-2 mb-2.5 mt-2 bg-surface-container-low/40 p-2 rounded-r-lg">
-                        {com.responses.map((resp) => (
-                          <div key={resp.id} className="text-xs">
-                            <div className="flex items-center gap-1.5 text-[11px]">
-                              <span className="font-bold text-on-surface">{resp.author?.name}</span>
-                              <span className="text-[10px] text-secondary">• {resp.createdAt}</span>
-                              {resp.statusChange && (
-                                <span className="text-[10px] px-1.5 py-0.2 rounded bg-primary/10 text-primary font-bold">
-                                  marked as {resp.statusChange}
-                                </span>
-                              )}
-                            </div>
-                            <p className="text-on-surface-variant mt-0.5 leading-snug">
-                              {renderMessageContent(resp.content)}
-                            </p>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-
-                    {/* Bottom Actions & Inline Reply Input */}
-                    <div className="flex flex-col gap-2 pt-2 border-t border-outline-variant/15 text-xs">
-                      <div className="flex items-center justify-between text-secondary">
-                        <button
-                          type="button"
-                          onClick={() => toggleThread(com.id)}
-                          className="text-[11px] font-semibold text-primary hover:underline flex items-center gap-1"
-                        >
-                          <span className="material-symbols-outlined text-[14px]">
-                            {isExpanded ? 'expand_less' : 'reply'}
-                          </span>
-                          <span>
-                            {com.responses?.length
-                              ? `${com.responses.length} responses • Reply`
-                              : 'Add response / comment'}
-                          </span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (window.confirm('Delete this communication?')) {
-                              deleteTeamCommunication(com.id);
-                            }
-                          }}
-                          className="text-[11px] text-outline hover:text-error transition"
-                          title="Delete message"
-                        >
-                          Delete
-                        </button>
-                      </div>
-
-                      {/* Reply Box */}
-                      {isExpanded && (
-                        <div className="flex flex-wrap items-center gap-1.5 mt-1">
-                          <input
-                            type="text"
-                            value={replyState.content}
-                            onChange={(e) =>
-                              setReplyInputs((prev) => ({
-                                ...prev,
-                                [com.id]: { ...(prev[com.id] || {}), content: e.target.value }
-                              }))
-                            }
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter') handleSendReply(com.id);
-                            }}
-                            placeholder="Write a response or note..."
-                            className="flex-1 min-w-[160px] h-7 px-2.5 rounded-lg bg-surface-container-low text-xs text-on-surface border border-outline-variant/20 focus:border-primary focus:outline-none"
-                          />
-
-                          {/* Optional Status change alongside response */}
-                          {com.isStatusRelated && (
+                          <div className="flex items-center gap-1.5 shrink-0">
                             <select
-                              value={replyState.statusChange || ''}
-                              onChange={(e) =>
-                                setReplyInputs((prev) => ({
-                                  ...prev,
-                                  [com.id]: { ...(prev[com.id] || {}), statusChange: e.target.value }
-                                }))
-                              }
-                              className="h-7 px-1.5 rounded-lg bg-surface-container text-[11px] text-on-surface border border-outline-variant/20 font-medium"
+                              value={com.status || 'Open'}
+                              onChange={(e) => updateCommunicationStatus(com.id, e.target.value)}
+                              className={`h-7 text-xs font-medium px-2.5 rounded-full border transition focus:outline-none cursor-pointer ${statusPillClass}`}
                             >
-                              <option value="">Keep Status</option>
-                              <option value="In Progress">→ In Progress</option>
-                              <option value="Waiting on Client">→ Waiting Client</option>
-                              <option value="Resolved">→ Resolved</option>
+                              <option value="Open">Open</option>
+                              <option value="In Progress">In Progress</option>
+                              <option value="Waiting on Client">Waiting on Client</option>
+                              <option value="Resolved">Resolved</option>
                             </select>
-                          )}
 
-                          <button
-                            type="button"
-                            onClick={() => handleSendReply(com.id)}
-                            className="h-7 px-2.5 rounded-lg bg-primary text-on-primary hover:bg-primary-container text-xs font-semibold flex items-center justify-center transition"
-                            title="Send Reply"
-                          >
-                            <span className="material-symbols-outlined text-[14px]">send</span>
-                          </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (window.confirm('Delete this message?')) {
+                                  deleteTeamCommunication(com.id);
+                                }
+                              }}
+                              className="p-1.5 rounded-lg text-secondary/60 opacity-70 sm:opacity-0 sm:group-hover:opacity-100 hover:text-error hover:bg-error/10 transition flex items-center justify-center"
+                              title="Delete message"
+                              aria-label="Delete message"
+                            >
+                              <span className="material-symbols-outlined text-[17px]">delete</span>
+                            </button>
+                          </div>
                         </div>
-                      )}
+
+                        {/* Message Text */}
+                        <p className="text-[15px] text-on-surface leading-relaxed mb-3 whitespace-pre-wrap">
+                          {renderMessageContent(com.content)}
+                        </p>
+
+                        {/* Context Chips */}
+                        {(com.clientTag || com.serviceTag || com.taskTag) && (
+                          <div className="flex flex-wrap items-center gap-2 mb-3">
+                            {com.clientTag && (
+                              <button
+                                type="button"
+                                onClick={() => handleInspectClient(com.clientTag.id)}
+                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container hover:bg-surface-container-high text-on-surface font-medium text-xs transition"
+                              >
+                                <span className="material-symbols-outlined text-[14px] text-secondary">business</span>
+                                <span>{com.clientTag.name}</span>
+                              </button>
+                            )}
+
+                            {com.serviceTag && (
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container-low border border-outline-variant/30 text-on-surface-variant font-medium text-xs">
+                                <span className="material-symbols-outlined text-[14px] text-secondary">work</span>
+                                <span>{com.serviceTag.name}</span>
+                              </span>
+                            )}
+
+                            {com.taskTag && (
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container-low border border-outline-variant/30 text-on-surface-variant font-medium text-xs">
+                                <span className="material-symbols-outlined text-[14px] text-secondary">task_alt</span>
+                                <span>{com.taskTag.title}</span>
+                              </span>
+                            )}
+                          </div>
+                        )}
+
+                        {/* Threaded Replies */}
+                        {com.responses && com.responses.length > 0 && isExpanded && (
+                          <div className="mt-3 mb-3 pl-4 border-l-2 border-outline-variant/40 space-y-3">
+                            {com.responses.map((resp) => (
+                              <div key={resp.id} className="flex items-start gap-2.5">
+                                <div className="w-7 h-7 rounded-full bg-surface-container-high text-on-surface font-semibold flex items-center justify-center text-[11px] shrink-0 mt-0.5">
+                                  {resp.author?.avatar || (resp.author?.name ? resp.author.name.slice(0, 2).toUpperCase() : 'US')}
+                                </div>
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <span className="text-xs font-semibold text-on-surface">{resp.author?.name}</span>
+                                    <span className="text-xs text-secondary">{resp.createdAt}</span>
+                                    {resp.statusChange && (
+                                      <span className="text-[11px] px-2 py-0.5 rounded-full bg-surface-container text-on-surface font-medium">
+                                        {resp.statusChange}
+                                      </span>
+                                    )}
+                                  </div>
+                                  <p className="text-sm text-on-surface-variant mt-0.5 leading-relaxed">
+                                    {renderMessageContent(resp.content)}
+                                  </p>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+
+                        {/* Reply Action / Inline Reply Composer */}
+                        <div className="flex flex-col gap-2.5 pt-1">
+                          <div>
+                            <button
+                              type="button"
+                              onClick={() => toggleThread(com.id)}
+                              className="inline-flex items-center gap-1.5 text-xs font-medium text-secondary hover:text-on-surface transition"
+                            >
+                              <span className="material-symbols-outlined text-[16px]">
+                                {isExpanded ? 'chat_bubble' : 'reply'}
+                              </span>
+                              <span>
+                                {com.responses?.length
+                                  ? `${com.responses.length} ${com.responses.length === 1 ? 'reply' : 'replies'}`
+                                  : 'Reply'}
+                              </span>
+                            </button>
+                          </div>
+
+                          {isExpanded && (
+                            <div className="flex flex-wrap items-center gap-2">
+                              <input
+                                type="text"
+                                value={replyState.content}
+                                onChange={(e) =>
+                                  setReplyInputs((prev) => ({
+                                    ...prev,
+                                    [com.id]: { ...(prev[com.id] || {}), content: e.target.value }
+                                  }))
+                                }
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') handleSendReply(com.id);
+                                }}
+                                placeholder="Reply in thread..."
+                                className="flex-1 min-w-[200px] h-10 px-3.5 rounded-xl bg-surface-container-low text-sm text-on-surface border border-outline-variant/30 focus:border-primary focus:bg-surface-container-lowest focus:outline-none transition"
+                              />
+
+                              {com.isStatusRelated && (
+                                <select
+                                  value={replyState.statusChange || ''}
+                                  onChange={(e) =>
+                                    setReplyInputs((prev) => ({
+                                      ...prev,
+                                      [com.id]: { ...(prev[com.id] || {}), statusChange: e.target.value }
+                                    }))
+                                  }
+                                  className="h-10 px-3 rounded-xl bg-surface-container-low text-xs text-on-surface border border-outline-variant/30 font-medium focus:outline-none cursor-pointer"
+                                >
+                                  <option value="">Status</option>
+                                  <option value="In Progress">In Progress</option>
+                                  <option value="Waiting on Client">Waiting on Client</option>
+                                  <option value="Resolved">Resolved</option>
+                                </select>
+                              )}
+
+                              <button
+                                type="button"
+                                onClick={() => handleSendReply(com.id)}
+                                className="h-10 px-4 rounded-xl bg-primary text-on-primary hover:bg-primary/90 text-xs font-semibold flex items-center justify-center gap-1.5 transition"
+                                title="Send Reply"
+                              >
+                                <span className="material-symbols-outlined text-[16px]">send</span>
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      </div>
                     </div>
                   </div>
                 );
               })}
 
               {filteredCommunications.length === 0 && (
-                <div className="p-8 text-center text-xs text-secondary bg-surface-container-lowest rounded-xl border border-outline-variant/30">
-                  <span className="material-symbols-outlined text-[32px] text-outline block mb-1">forum</span>
-                  <p className="font-bold text-on-surface">No communications match the filter</p>
-                  <p className="text-secondary mt-0.5">Post an instruction, issue, complaint, or comment above.</p>
+                <div className="p-12 text-center text-sm text-secondary">
+                  <span className="material-symbols-outlined text-[36px] text-outline block mb-2">chat_bubble_outline</span>
+                  <p className="font-semibold text-on-surface">No messages found</p>
                 </div>
               )}
             </div>

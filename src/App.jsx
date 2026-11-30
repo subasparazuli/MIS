@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 import { useApp } from './context/AppContext';
 import ErrorBoundary from './components/common/ErrorBoundary';
 import Sidebar from './components/layout/Sidebar';
@@ -25,7 +25,14 @@ import CustomServicePage from './pages/CustomServicePage';
 
 export default function App() {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const { toast, sidebarVisible, toggleSidebar } = useApp();
+  const navigate = useNavigate();
+  const { toast, sidebarVisible, toggleSidebar, isLoggedOutGate, activeModal, setActiveModal, logout } = useApp();
+
+  const handleConfirmLogout = () => {
+    setMobileOpen(false);
+    navigate('/');
+    logout();
+  };
 
   return (
     <ErrorBoundary>
@@ -34,7 +41,7 @@ export default function App() {
       <Sidebar mobileOpen={mobileOpen} setMobileOpen={setMobileOpen} />
 
       {/* Main Layout Area */}
-      <div className={`${sidebarVisible ? 'lg:pl-64' : 'lg:pl-0'} transition-all duration-300 flex flex-col min-h-screen w-full min-w-0`}>
+      <div className={`${sidebarVisible ? 'lg:pl-72' : 'lg:pl-0'} transition-all duration-300 flex flex-col min-h-screen w-full min-w-0`}>
         {/* Mobile Top Bar (prevents hamburger button from overlapping page titles) */}
         <div className="lg:hidden sticky top-0 z-30 flex items-center justify-between h-12 px-3 bg-surface-container-lowest/95 backdrop-blur-sm border-b border-outline-variant/25">
           <button
@@ -62,7 +69,7 @@ export default function App() {
         </button>
 
         {/* Content Body */}
-        <main className="relative pt-5 lg:pt-7 bg-surface min-h-screen w-full min-w-0 px-4 sm:px-6 lg:px-gutter-desktop">
+        <main className={`relative pt-5 lg:pt-7 bg-surface min-h-screen w-full min-w-0 px-4 sm:px-6 lg:px-gutter-desktop transition-all duration-200 ${isLoggedOutGate ? 'blur-sm pointer-events-none select-none' : ''}`}>
           <Routes>
             <Route path="/" element={<TeamCommunicationPage />} />
             <Route path="/team-communications" element={<TeamCommunicationPage />} />
@@ -88,6 +95,31 @@ export default function App() {
       <PayslipModal />
       <CreatePayRunModal />
       <GlobalSearchModal />
+
+      {/* Logout Confirmation Modal */}
+      {activeModal === 'confirmLogout' && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-5 bg-on-surface/40 backdrop-blur-xs">
+          <div className="w-full max-w-sm bg-surface-container-lowest rounded-2xl shadow-2xl border border-outline-variant/30 p-6 flex flex-col gap-5">
+            <h3 className="text-base font-bold text-on-surface">Do you want to logout?</h3>
+            <div className="flex items-center justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setActiveModal(null)}
+                className="h-10 px-4 rounded-xl bg-surface-container hover:bg-surface-container-high text-sm font-semibold text-on-surface transition"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmLogout}
+                className="h-10 px-5 rounded-xl bg-error hover:bg-error/90 text-white text-sm font-bold transition"
+              >
+                Logout
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Toast Notification Pill */}
       {toast && (

@@ -651,9 +651,9 @@ export default function BasPage() {
     const options =
       newColForm.type === 'dropdown'
         ? newColForm.optionsText
-            .split(',')
-            .map((o) => o.trim())
-            .filter(Boolean)
+          .split(',')
+          .map((o) => o.trim())
+          .filter(Boolean)
         : [];
     if (newColForm.type === 'dropdown' && options.length === 0) {
       showToast('Please enter at least one dropdown option (comma-separated).', 'error');
@@ -906,7 +906,7 @@ export default function BasPage() {
       {/* Page Title & Export */}
       <div className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-outline-variant/20 mb-4 print:hidden">
         <h1 className="font-headline-lg text-2xl lg:text-3xl font-bold text-on-surface tracking-tight">
-          BAS Monthly Report
+          Business Activity Statement (BAS)
         </h1>
 
         {/* Action Controls */}
@@ -999,11 +999,10 @@ export default function BasPage() {
             <button
               type="button"
               onClick={handleJumpToSep2021}
-              className={`h-7 px-2.5 rounded-lg text-xs font-bold transition border flex items-center gap-1 ${
-                basReportYear === 2021 && basReportMonth === 9
+              className={`h-7 px-2.5 rounded-lg text-xs font-bold transition border flex items-center gap-1 ${basReportYear === 2021 && basReportMonth === 9
                   ? 'bg-primary text-on-primary border-primary shadow-xs'
                   : 'bg-surface-container-lowest hover:bg-surface-container text-on-surface border-outline-variant/30'
-              }`}
+                }`}
             >
               <span className="material-symbols-outlined text-[14px]">history</span>
               <span>Sep 2021 (Uploaded Data)</span>
@@ -1012,11 +1011,10 @@ export default function BasPage() {
             <button
               type="button"
               onClick={handleJumpToCurrentMonth}
-              className={`h-7 px-2.5 rounded-lg text-xs font-bold transition border flex items-center gap-1 ${
-                basReportYear === 2026 && basReportMonth === 11
+              className={`h-7 px-2.5 rounded-lg text-xs font-bold transition border flex items-center gap-1 ${basReportYear === 2026 && basReportMonth === 11
                   ? 'bg-primary text-on-primary border-primary shadow-xs'
                   : 'bg-surface-container-lowest hover:bg-surface-container text-on-surface border-outline-variant/30'
-              }`}
+                }`}
             >
               <span className="material-symbols-outlined text-[14px]">today</span>
               <span>Current (Nov 2026)</span>
@@ -1067,11 +1065,10 @@ export default function BasPage() {
                 key={sw.staff}
                 type="button"
                 onClick={() => setResponsibleFilter(responsibleFilter === sw.staff.toLowerCase() ? 'all' : sw.staff.toLowerCase())}
-                className={`p-2 rounded-lg border text-left transition ${
-                  responsibleFilter === sw.staff.toLowerCase()
+                className={`p-2 rounded-lg border text-left transition ${responsibleFilter === sw.staff.toLowerCase()
                     ? 'bg-primary/10 border-primary text-primary font-bold ring-1 ring-primary'
                     : 'bg-surface-container-low hover:bg-surface-container border-outline-variant/20 text-on-surface'
-                }`}
+                  }`}
               >
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-bold truncate">{sw.staff}</span>
@@ -1096,11 +1093,10 @@ export default function BasPage() {
               <button
                 type="button"
                 onClick={() => setResponsibleFilter(responsibleFilter === 'unassigned' ? 'all' : 'unassigned')}
-                className={`p-2 rounded-lg border text-left transition ${
-                  responsibleFilter === 'unassigned'
+                className={`p-2 rounded-lg border text-left transition ${responsibleFilter === 'unassigned'
                     ? 'bg-rose-50 border-rose-400 text-rose-900 font-bold ring-1 ring-rose-400'
                     : 'bg-rose-50/40 hover:bg-rose-50 border-rose-200 text-rose-900'
-                }`}
+                  }`}
               >
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-bold text-rose-800">Unassigned</span>
@@ -1288,11 +1284,10 @@ export default function BasPage() {
           <button
             type="button"
             onClick={() => setClientTab('active')}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${
-              clientTab === 'active'
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${clientTab === 'active'
                 ? 'bg-surface-container-lowest text-primary shadow-xs'
                 : 'text-secondary hover:text-on-surface'
-            }`}
+              }`}
           >
             <span className="material-symbols-outlined text-[16px]">domain</span>
             <span>Active Clients</span>
@@ -1304,11 +1299,10 @@ export default function BasPage() {
           <button
             type="button"
             onClick={() => setClientTab('archived')}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${
-              clientTab === 'archived'
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${clientTab === 'archived'
                 ? 'bg-surface-container-lowest text-amber-800 shadow-xs'
                 : 'text-secondary hover:text-on-surface'
-            }`}
+              }`}
           >
             <span className="material-symbols-outlined text-[16px]">inventory_2</span>
             <span>Archived Clients</span>
@@ -1495,9 +1489,8 @@ export default function BasPage() {
                 return (
                   <tr
                     key={row.id}
-                    className={`hover:bg-surface-container-low/60 transition group ${
-                      rowNotifications.length > 0 ? 'bg-emerald-50/25' : ''
-                    }`}
+                    className={`hover:bg-surface-container-low/60 transition group ${rowNotifications.length > 0 ? 'bg-emerald-50/25' : ''
+                      }`}
                   >
                     {/* Index */}
                     <td className="py-2 px-2 text-center text-secondary font-mono text-[11px]">

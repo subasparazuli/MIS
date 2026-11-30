@@ -10,11 +10,17 @@
     padding: 0;
   }
 
+  html {
+    font-size: 16px;
+  }
+
   body {
     overscroll-behavior: none;
     background-color: #ffffff;
     color: #18181b;
     font-family: 'Inter', sans-serif;
+    font-size: 15px;
+    line-height: 1.55;
     -webkit-font-smoothing: antialiased;
   }
 }
@@ -26,15 +32,17 @@ table thead tr {
 }
 
 table th {
-  padding-top: 0.75rem !important;
-  padding-bottom: 0.75rem !important;
+  padding-top: 0.9rem !important;
+  padding-bottom: 0.9rem !important;
+  font-size: 0.875rem;
   font-weight: 500;
   color: #71717a;
 }
 
 table td {
-  padding-top: 0.65rem !important;
-  padding-bottom: 0.65rem !important;
+  padding-top: 0.85rem !important;
+  padding-bottom: 0.85rem !important;
+  font-size: 0.875rem;
 }
 
 /* Material symbols outlined alignment */

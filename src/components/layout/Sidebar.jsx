@@ -8,6 +8,7 @@ export default function Sidebar({ mobileOpen, setMobileOpen }) {
   const {
     currentUser,
     setActiveModal,
+    openAuthModal,
     services,
     clients,
     sidebarVisible,
@@ -43,7 +44,7 @@ export default function Sidebar({ mobileOpen, setMobileOpen }) {
       )}
 
       <aside
-        className={`fixed left-0 top-0 h-full w-64 bg-surface-container-low border-r border-outline-variant z-50 flex flex-col justify-between transition-all duration-300 ${
+        className={`fixed left-0 top-0 h-full w-72 bg-surface-container-low border-r border-outline-variant z-50 flex flex-col justify-between transition-all duration-300 ${
           mobileOpen ? 'translate-x-0' : '-translate-x-full'
         } ${sidebarVisible ? 'lg:translate-x-0' : 'lg:-translate-x-full'}`}
       >
@@ -55,20 +56,12 @@ export default function Sidebar({ mobileOpen, setMobileOpen }) {
               onClick={() => handleNavClick('/quick-view')}
               className="flex items-center gap-space-sm cursor-pointer group"
             >
-              <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center text-on-primary font-bold shadow-sm group-hover:scale-105 transition-transform">
+              <div className="w-9 h-9 rounded-xl bg-primary flex items-center justify-center text-on-primary font-bold shadow-sm group-hover:scale-105 transition-transform">
                 <span className="material-symbols-outlined text-[20px]">account_balance</span>
               </div>
-              <div className="flex flex-col min-w-0 leading-tight">
-                <span className="font-headline-sm text-[15px] text-on-surface tracking-tight truncate font-bold flex items-center gap-1">
-                  LedgerPoint
-                  <span className="text-[10px] uppercase font-bold px-1 py-0.2 bg-primary/10 text-primary rounded">
-                    MIS
-                  </span>
-                </span>
-                <span className="font-caption text-[11px] text-secondary tracking-wider truncate">
-                  Tax &amp; Practice Manager
-                </span>
-              </div>
+              <span className="font-headline-sm text-base text-on-surface tracking-tight truncate font-bold">
+                LedgerPoint MIS
+              </span>
             </div>
 
             {/* Show / Hide Sidebar Toggle Icon Button */}
@@ -276,13 +269,13 @@ export default function Sidebar({ mobileOpen, setMobileOpen }) {
         {/* ============================================================ */}
         {/* 4. LOGIN / SIGNUP (ADMIN / USER) AT THE BOTTOM */}
         {/* ============================================================ */}
-        <div className="p-space-sm border-t border-outline-variant/20 bg-surface-container-low shrink-0 flex flex-col gap-2">
+        <div className="p-4 border-t border-outline-variant/20 bg-surface-container-low shrink-0 flex flex-col gap-3">
           {/* Active Account Identity Card */}
-          <div className="p-2.5 rounded-xl bg-surface-container-lowest border border-outline-variant/30 shadow-xs flex flex-col gap-2">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 min-w-0">
+          <div className="p-3.5 rounded-xl bg-surface-container-lowest border border-outline-variant/30 shadow-xs flex flex-col gap-2">
+            <div className="flex items-center justify-between gap-2.5">
+              <div className="flex items-center gap-2.5 min-w-0">
                 <div
-                  className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs shrink-0 shadow-xs ${currentUser.role === 'Admin'
+                  className={`w-9 h-9 rounded-full flex items-center justify-center font-bold text-xs shrink-0 shadow-xs ${currentUser.role === 'Admin'
                     ? 'bg-primary text-on-primary'
                     : 'bg-secondary text-on-secondary'
                     }`}
@@ -290,35 +283,47 @@ export default function Sidebar({ mobileOpen, setMobileOpen }) {
                   {currentUser.avatar || 'US'}
                 </div>
                 <div className="flex flex-col min-w-0">
-                  <span className="text-xs font-bold text-on-surface truncate leading-tight">
+                  <span className="text-sm font-semibold text-on-surface truncate leading-snug">
                     {currentUser.name}
                   </span>
-                  <span className="text-[11px] text-secondary truncate leading-tight">
+                  <span className="text-xs text-secondary truncate leading-snug">
                     {currentUser.email}
                   </span>
                 </div>
               </div>
 
-              {/* Role Badge: Admin vs User */}
-              <span
-                className={`px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider shrink-0 ${currentUser.role === 'Admin'
-                  ? 'bg-primary/10 text-primary border border-primary/30'
-                  : 'bg-surface-container text-secondary border border-outline-variant/30'
-                  }`}
-              >
-                {currentUser.role}
-              </span>
+              {/* Reset Password & Logout Icons */}
+              <div className="flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => openAuthModal('reset')}
+                  title="Reset Password"
+                  aria-label="Reset Password"
+                  className="p-1.5 rounded-lg text-secondary hover:text-on-surface hover:bg-surface-container transition-colors flex items-center justify-center"
+                >
+                  <span className="material-symbols-outlined text-[18px]">lock_reset</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveModal('confirmLogout')}
+                  title="Logout"
+                  aria-label="Logout"
+                  className="p-1.5 rounded-lg text-secondary hover:text-error hover:bg-error/10 transition-colors flex items-center justify-center"
+                >
+                  <span className="material-symbols-outlined text-[18px]">logout</span>
+                </button>
+              </div>
             </div>
           </div>
 
           {/* Login / Signup Modal Trigger Button */}
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => setActiveModal('auth')}
-              className="flex-1 h-8 px-2.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors border border-outline-variant/30"
+              onClick={() => openAuthModal('login')}
+              className="flex-1 h-10 px-3 rounded-xl bg-surface-container hover:bg-surface-container-high text-on-surface text-sm font-semibold flex items-center justify-center gap-2 transition-colors border border-outline-variant/30"
             >
-              <span className="material-symbols-outlined text-[16px] text-primary">
+              <span className="material-symbols-outlined text-[18px] text-primary">
                 lock_person
               </span>
               <span>Login / Signup</span>

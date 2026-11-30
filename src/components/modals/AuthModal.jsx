@@ -1,357 +1,520 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
+import { getAuthToken } from '../../api/client';
 
 export default function AuthModal() {
-  const { activeModal, setActiveModal, login, signup, currentUser, logout } = useApp();
+  const {
+    activeModal,
+    setActiveModal,
+    authModalView,
+    isLoggedOutGate,
+    login,
+    signup,
+    ssoLogin,
+    resetPassword,
+    changePassword,
+    currentUser,
+    logout,
+  } = useApp();
 
-  const [mode, setMode] = useState('login'); // 'login' | 'signup'
-  const [selectedRole, setSelectedRole] = useState('Admin'); // 'Admin' | 'User'
+  const isSignedIn = Boolean(getAuthToken()) && currentUser?.id !== 'GUEST';
+  const [view, setView] = useState('login'); // 'login' | 'signup' | 'reset' | 'account' | 'created'
 
-  // Form Fields
   const [name, setName] = useState('');
-  const [email, setEmail] = useState('manoj.khanal@apexledger.com.au');
-  const [password, setPassword] = useState('LedgerPoint2026!');
-  const [signupPassword, setSignupPassword] = useState('');
-  const [title, setTitle] = useState('');
-  const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [createdUserName, setCreatedUserName] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
+  const [successMsg, setSuccessMsg] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (activeModal === 'auth') {
+      setErrorMsg('');
+      setSuccessMsg('');
+      setPassword('');
+      setConfirmPassword('');
+      setCurrentPassword('');
+      if (isSignedIn) {
+        setView('account');
+      } else if (authModalView === 'reset' || authModalView === 'signup') {
+        setView(authModalView);
+      } else {
+        setView('login');
+      }
+    }
+  }, [activeModal, authModalView, isSignedIn]);
 
   if (activeModal !== 'auth') return null;
 
-  const handleLoginSubmit = async (e) => {
+  const switchView = (nextView) => {
+    setView(nextView);
+    setErrorMsg('');
+    setSuccessMsg('');
+    setPassword('');
+    setConfirmPassword('');
+    setCurrentPassword('');
+  };
+
+  const handleLogin = async (e) => {
     e.preventDefault();
     setErrorMsg('');
     setSubmitting(true);
     try {
-      const res = await login(email, password, selectedRole);
-      if (res && !res.ok) setErrorMsg(res.error || 'Login failed.');
+      const res = await login(email.trim(), password);
+      if (res && !res.ok) setErrorMsg(res.error || 'Sign in failed.');
     } finally {
       setSubmitting(false);
     }
   };
 
-  const handleSignupSubmit = async (e) => {
+  const handleSignup = async (e) => {
     e.preventDefault();
-    if (!name.trim() || !email.trim() || !signupPassword) return;
     setErrorMsg('');
+    if (!name.trim()) {
+      setErrorMsg('Name is required.');
+      return;
+    }
+    if (password !== confirmPassword) {
+      setErrorMsg('Passwords do not match.');
+      return;
+    }
     setSubmitting(true);
     try {
       const res = await signup({
         name: name.trim(),
         email: email.trim(),
-        password: signupPassword,
-        role: selectedRole,
-        title: title.trim() || (selectedRole === 'Admin' ? 'Partner / Tax Agent' : 'Staff Accountant'),
-        phone: phone.trim()
+        password,
+        confirmPassword,
       });
-      if (res && !res.ok) setErrorMsg(res.error || 'Sign up failed.');
+      if (res && !res.ok) {
+        setErrorMsg(res.error || 'Sign up failed.');
+      } else {
+        setCreatedUserName(res?.user?.name || name.trim());
+        setName('');
+        setPassword('');
+        setConfirmPassword('');
+        setView('created');
+      }
     } finally {
       setSubmitting(false);
     }
   };
 
-  const handleQuickLogin = async (presetEmail, role) => {
-    setEmail(presetEmail);
-    setPassword('LedgerPoint2026!');
-    setSelectedRole(role);
+  const handleSso = async () => {
     setErrorMsg('');
+    if (!email.trim()) {
+      setErrorMsg('Enter your email for SSO.');
+      return;
+    }
     setSubmitting(true);
     try {
-      const res = await login(presetEmail, 'LedgerPoint2026!', role);
-      if (res && !res.ok) setErrorMsg(res.error || 'Quick login failed.');
+      const res = await ssoLogin(email.trim());
+      if (res && !res.ok) setErrorMsg(res.error || 'SSO login failed.');
     } finally {
       setSubmitting(false);
     }
   };
 
+  const handleResetPassword = async (e) => {
+    e.preventDefault();
+    setErrorMsg('');
+    setSuccessMsg('');
+    if (password !== confirmPassword) {
+      setErrorMsg('Passwords do not match.');
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const res = await resetPassword({
+        email: email.trim(),
+        newPassword: password,
+        confirmPassword,
+      });
+      if (res && !res.ok) {
+        setErrorMsg(res.error || 'Reset failed.');
+      } else {
+        setSuccessMsg('Password updated.');
+        setPassword('');
+        setConfirmPassword('');
+        setTimeout(() => switchView('login'), 800);
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleChangePassword = async (e) => {
+    e.preventDefault();
+    setErrorMsg('');
+    setSuccessMsg('');
+    if (password !== confirmPassword) {
+      setErrorMsg('Passwords do not match.');
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const res = await changePassword({
+        currentPassword,
+        newPassword: password,
+        confirmPassword,
+      });
+      if (res && !res.ok) {
+        setErrorMsg(res.error || 'Password update failed.');
+      } else {
+        setSuccessMsg('Password changed.');
+        setCurrentPassword('');
+        setPassword('');
+        setConfirmPassword('');
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleSignOut = () => {
+    logout();
+    switchView('login');
+  };
+
+  const titleMap = {
+    login: 'Sign In',
+    signup: 'Sign Up',
+    reset: 'Reset Password',
+    account: 'Account',
+    created: 'Account Created',
+  };
+
+  const inputClass =
+    'w-full h-11 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant/40 text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition';
+  const labelClass = 'text-sm font-medium text-on-surface block mb-1.5';
+  const primaryBtnClass =
+    'h-11 w-full rounded-xl bg-primary hover:bg-primary/90 disabled:opacity-50 text-on-primary text-sm font-semibold transition';
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-on-surface/50 backdrop-blur-xs">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-5 bg-on-surface/40 backdrop-blur-xs">
       <div className="w-full max-w-md bg-surface-container-lowest rounded-2xl shadow-2xl border border-outline-variant/30 overflow-hidden flex flex-col">
         {/* Header */}
-        <div className="px-space-lg py-space-md border-b border-outline-variant/20 flex items-center justify-between bg-surface-container-low">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-primary text-on-primary flex items-center justify-center shadow-xs">
-              <span className="material-symbols-outlined text-[18px]">verified_user</span>
-            </div>
-            <div>
-              <h2 className="font-bold text-sm text-on-surface">Practice Access &amp; Authentication</h2>
-              <span className="text-[11px] text-secondary">Admin &amp; Staff User Roles</span>
-            </div>
+        <div className="px-6 py-5 border-b border-outline-variant/20 flex items-center justify-between bg-surface-container-low">
+          <h2 className="font-bold text-base text-on-surface">{titleMap[view]}</h2>
+          {!isLoggedOutGate && (
+            <button
+              type="button"
+              onClick={() => setActiveModal(null)}
+              className="p-1.5 rounded-lg text-secondary hover:text-on-surface hover:bg-surface-container transition"
+            >
+              <span className="material-symbols-outlined text-[20px]">close</span>
+            </button>
+          )}
+        </div>
+
+        {/* Sign In / Sign Up Tabs */}
+        {(view === 'login' || view === 'signup') && (
+          <div className="flex border-b border-outline-variant/20 bg-surface-container-low">
+            <button
+              type="button"
+              onClick={() => switchView('login')}
+              className={`flex-1 py-3 text-sm font-semibold text-center border-b-2 transition ${
+                view === 'login'
+                  ? 'border-primary text-primary bg-surface-container-lowest'
+                  : 'border-transparent text-secondary hover:text-on-surface'
+              }`}
+            >
+              Sign In
+            </button>
+            <button
+              type="button"
+              onClick={() => switchView('signup')}
+              className={`flex-1 py-3 text-sm font-semibold text-center border-b-2 transition ${
+                view === 'signup'
+                  ? 'border-primary text-primary bg-surface-container-lowest'
+                  : 'border-transparent text-secondary hover:text-on-surface'
+              }`}
+            >
+              Sign Up
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={() => setActiveModal(null)}
-            className="p-1 rounded-md text-secondary hover:text-on-surface hover:bg-surface-container"
-          >
-            <span className="material-symbols-outlined text-[20px]">close</span>
-          </button>
-        </div>
+        )}
 
-        {/* Current Active Status Pill */}
-        <div className="p-3 bg-surface-container-low/70 border-b border-outline-variant/20 flex items-center justify-between text-xs">
-          <div className="flex items-center gap-2">
-            <span className="text-secondary font-medium">Currently active as:</span>
-            <span className="font-bold text-on-surface">{currentUser.name}</span>
-          </div>
-          <span
-            className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${
-              currentUser.role === 'Admin'
-                ? 'bg-primary text-on-primary'
-                : 'bg-secondary text-on-secondary'
-            }`}
-          >
-            {currentUser.role} Mode
-          </span>
-        </div>
-
-        {/* Mode Switcher Tabs */}
-        <div className="flex border-b border-outline-variant/20 bg-surface-container-low">
-          <button
-            type="button"
-            onClick={() => setMode('login')}
-            className={`flex-1 py-2 text-xs font-bold text-center border-b-2 transition ${
-              mode === 'login'
-                ? 'border-primary text-primary bg-surface-container-lowest'
-                : 'border-transparent text-secondary hover:text-on-surface'
-            }`}
-          >
-            Login
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode('signup')}
-            className={`flex-1 py-2 text-xs font-bold text-center border-b-2 transition ${
-              mode === 'signup'
-                ? 'border-primary text-primary bg-surface-container-lowest'
-                : 'border-transparent text-secondary hover:text-on-surface'
-            }`}
-          >
-            Sign Up New Account
-          </button>
-        </div>
-
-        {/* Content Body */}
-        <div className="p-space-lg flex flex-col gap-3">
+        {/* Body */}
+        <div className="p-6 sm:p-7 flex flex-col gap-4">
           {errorMsg && (
-            <div className="px-3 py-2 rounded-lg bg-error/10 border border-error/30 text-error text-xs font-medium">
+            <div className="px-4 py-2.5 rounded-xl bg-error/10 border border-error/30 text-error text-sm font-medium">
               {errorMsg}
             </div>
           )}
-          {/* Quick Demo Credentials */}
-          <div className="p-2.5 rounded-xl bg-surface-container-low border border-outline-variant/20">
-            <span className="text-[10px] uppercase font-bold text-secondary block mb-1.5">
-              One-Click Quick Login Presets:
-            </span>
-            <div className="flex flex-col gap-1.5">
-              <button
-                type="button"
-                onClick={() => handleQuickLogin('manoj.khanal@apexledger.com.au', 'Admin')}
-                className="w-full text-left p-2 rounded-lg bg-surface-container-lowest hover:bg-primary/10 border border-outline-variant/20 transition flex items-center justify-between text-xs"
-              >
-                <div>
-                  <span className="font-bold text-on-surface block">Manoj Khanal, CA</span>
-                  <span className="text-[11px] text-secondary">Managing Director &amp; Registered Tax Agent</span>
-                </div>
-                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-primary text-on-primary">
-                  ADMIN
-                </span>
-              </button>
 
-              <button
-                type="button"
-                onClick={() => handleQuickLogin('ashmita@apexledger.com.au', 'User')}
-                className="w-full text-left p-2 rounded-lg bg-surface-container-lowest hover:bg-secondary/10 border border-outline-variant/20 transition flex items-center justify-between text-xs"
-              >
-                <div>
-                  <span className="font-bold text-on-surface block">Ashmita</span>
-                  <span className="text-[11px] text-secondary">Senior Staff Accountant &amp; Compliance Associate</span>
-                </div>
-                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-secondary text-on-secondary">
-                  USER
-                </span>
-              </button>
+          {successMsg && (
+            <div className="px-4 py-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 text-sm font-medium">
+              {successMsg}
             </div>
-          </div>
+          )}
 
-          {/* Role Selection Toggle */}
-          <div>
-            <label className="text-xs font-bold text-on-surface block mb-1.5">
-              Select Role Identity:
-            </label>
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => setSelectedRole('Admin')}
-                className={`p-2.5 rounded-xl border text-left transition flex flex-col gap-0.5 ${
-                  selectedRole === 'Admin'
-                    ? 'border-primary bg-primary/5 text-primary shadow-2xs ring-1 ring-primary'
-                    : 'border-outline-variant/30 text-secondary hover:border-outline'
-                }`}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-bold text-xs">Admin Role</span>
-                  <span className="material-symbols-outlined text-[16px]">verified</span>
-                </div>
-                <span className="text-[10px] leading-tight text-secondary">
-                  Full ATO lodgement sign-off &amp; super batch authorization.
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setSelectedRole('User')}
-                className={`p-2.5 rounded-xl border text-left transition flex flex-col gap-0.5 ${
-                  selectedRole === 'User'
-                    ? 'border-secondary bg-secondary/5 text-secondary shadow-2xs ring-1 ring-secondary'
-                    : 'border-outline-variant/30 text-secondary hover:border-outline'
-                }`}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-bold text-xs">User Role</span>
-                  <span className="material-symbols-outlined text-[16px]">person</span>
-                </div>
-                <span className="text-[10px] leading-tight text-secondary">
-                  Standard staff view for preparation &amp; drafting.
-                </span>
-              </button>
-            </div>
-          </div>
-
-          {/* LOGIN FORM */}
-          {mode === 'login' ? (
-            <form onSubmit={handleLoginSubmit} className="flex flex-col gap-2.5 pt-1">
+          {view === 'login' && (
+            <form onSubmit={handleLogin} className="flex flex-col gap-4">
               <div>
-                <label className="text-xs font-bold text-on-surface block mb-1">
-                  Email Address
-                </label>
+                <label className={labelClass}>Email</label>
                 <input
                   type="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="name@apexledger.com.au"
-                  className="w-full h-9 px-3 rounded-lg bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface focus:outline-none focus:ring-1 focus:ring-primary"
+                  placeholder="email@example.com"
+                  className={inputClass}
                 />
               </div>
 
               <div>
-                <label className="text-xs font-bold text-on-surface block mb-1">
-                  Password
-                </label>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="text-sm font-medium text-on-surface">Password</label>
+                  <button
+                    type="button"
+                    onClick={() => switchView('reset')}
+                    className="text-xs font-medium text-primary hover:underline"
+                  >
+                    Reset password
+                  </button>
+                </div>
                 <input
                   type="password"
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full h-9 px-3 rounded-lg bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface focus:outline-none focus:ring-1 focus:ring-primary"
+                  placeholder="••••••••"
+                  className={inputClass}
                 />
               </div>
 
-              <div className="pt-2 flex items-center justify-between">
-                <button
-                  type="button"
-                  onClick={logout}
-                  className="text-xs text-secondary hover:text-error transition"
-                >
-                  Logout Session
-                </button>
-                <button
-                  type="submit"
-                  className="h-9 px-4 rounded-lg bg-primary hover:bg-primary-container text-on-primary text-xs font-bold shadow-2xs transition"
-                >
-                  Login as {selectedRole}
-                </button>
+              <button type="submit" disabled={submitting} className={primaryBtnClass}>
+                {submitting ? 'Signing in...' : 'Sign In'}
+              </button>
+
+              <div className="flex items-center gap-3 my-0.5">
+                <div className="h-px flex-1 bg-outline-variant/25" />
+                <span className="text-xs uppercase tracking-wider text-secondary">or</span>
+                <div className="h-px flex-1 bg-outline-variant/25" />
               </div>
+
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={handleSso}
+                className="h-11 w-full rounded-xl bg-surface-container hover:bg-surface-container-high border border-outline-variant/40 text-sm font-semibold text-on-surface flex items-center justify-center gap-2 transition"
+              >
+                <span className="material-symbols-outlined text-[18px]">passkey</span>
+                <span>SSO Login</span>
+              </button>
             </form>
-          ) : (
-            /* SIGNUP FORM */
-            <form onSubmit={handleSignupSubmit} className="flex flex-col gap-2.5 pt-1">
+          )}
+
+          {view === 'signup' && (
+            <form onSubmit={handleSignup} className="flex flex-col gap-4">
               <div>
-                <label className="text-xs font-bold text-on-surface block mb-1">
-                  Full Name *
-                </label>
+                <label className={labelClass}>Name</label>
                 <input
                   type="text"
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. Sobina"
-                  className="w-full h-9 px-3 rounded-lg bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface focus:outline-none focus:ring-1 focus:ring-primary"
+                  placeholder="Full name"
+                  className={inputClass}
                 />
               </div>
 
               <div>
-                <label className="text-xs font-bold text-on-surface block mb-1">
-                  Email Address *
-                </label>
+                <label className={labelClass}>Email</label>
                 <input
                   type="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="sobina@apexledger.com.au"
-                  className="w-full h-9 px-3 rounded-lg bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface focus:outline-none focus:ring-1 focus:ring-primary"
+                  placeholder="email@example.com"
+                  className={inputClass}
                 />
               </div>
 
               <div>
-                <label className="text-xs font-bold text-on-surface block mb-1">
-                  Password *
-                </label>
+                <label className={labelClass}>Password</label>
                 <input
                   type="password"
                   required
                   minLength={6}
-                  value={signupPassword}
-                  onChange={(e) => setSignupPassword(e.target.value)}
-                  placeholder="Minimum 6 characters"
-                  className="w-full h-9 px-3 rounded-lg bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface focus:outline-none focus:ring-1 focus:ring-primary"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className={inputClass}
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="text-xs font-bold text-on-surface block mb-1">
-                    Job Title / Position
-                  </label>
-                  <input
-                    type="text"
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                    placeholder="e.g. Tax Associate"
-                    className="w-full h-9 px-3 rounded-lg bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface focus:outline-none focus:ring-1 focus:ring-primary"
-                  />
-                </div>
-                <div>
-                  <label className="text-xs font-bold text-on-surface block mb-1">
-                    Phone Number
-                  </label>
-                  <input
-                    type="text"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder="+61 2 9200 ..."
-                    className="w-full h-9 px-3 rounded-lg bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface focus:outline-none focus:ring-1 focus:ring-primary"
-                  />
-                </div>
+              <div>
+                <label className={labelClass}>Confirm Password</label>
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className={inputClass}
+                />
               </div>
 
-              <div className="pt-2 flex items-center justify-end gap-2">
+              <button type="submit" disabled={submitting} className={primaryBtnClass}>
+                {submitting ? 'Creating account...' : 'Sign Up'}
+              </button>
+
+              <div className="flex items-center gap-3 my-0.5">
+                <div className="h-px flex-1 bg-outline-variant/25" />
+                <span className="text-xs uppercase tracking-wider text-secondary">or</span>
+                <div className="h-px flex-1 bg-outline-variant/25" />
+              </div>
+
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={handleSso}
+                className="h-11 w-full rounded-xl bg-surface-container hover:bg-surface-container-high border border-outline-variant/40 text-sm font-semibold text-on-surface flex items-center justify-center gap-2 transition"
+              >
+                <span className="material-symbols-outlined text-[18px]">passkey</span>
+                <span>SSO Login</span>
+              </button>
+            </form>
+          )}
+
+          {view === 'created' && (
+            <div className="py-4 flex flex-col items-center text-center gap-4">
+              <div className="w-12 h-12 rounded-full bg-emerald-500/15 text-emerald-700 flex items-center justify-center">
+                <span className="material-symbols-outlined text-[26px]">check_circle</span>
+              </div>
+              <div className="space-y-1">
+                <p className="text-base font-bold text-on-surface">User created successfully</p>
+                {createdUserName && (
+                  <p className="text-sm text-secondary">{createdUserName}</p>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveModal(null)}
+                className={primaryBtnClass}
+              >
+                Continue
+              </button>
+            </div>
+          )}
+
+          {view === 'reset' && (
+            <form onSubmit={handleResetPassword} className="flex flex-col gap-4">
+              <div>
+                <label className={labelClass}>Email</label>
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="email@example.com"
+                  className={inputClass}
+                />
+              </div>
+
+              <div>
+                <label className={labelClass}>New Password</label>
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className={inputClass}
+                />
+              </div>
+
+              <div>
+                <label className={labelClass}>Confirm Password</label>
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className={inputClass}
+                />
+              </div>
+
+              <button type="submit" disabled={submitting} className={primaryBtnClass}>
+                {submitting ? 'Updating...' : 'Reset Password'}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => switchView('login')}
+                className="text-sm font-medium text-secondary hover:text-on-surface text-center transition"
+              >
+                Back to Sign In
+              </button>
+            </form>
+          )}
+
+          {view === 'account' && (
+            <form onSubmit={handleChangePassword} className="flex flex-col gap-4">
+              <div className="px-4 py-3 rounded-xl bg-surface-container-low border border-outline-variant/25 flex items-center justify-between">
+                <div className="min-w-0">
+                  <div className="text-sm font-bold text-on-surface truncate">{currentUser?.name}</div>
+                  <div className="text-xs text-secondary truncate">{currentUser?.email}</div>
+                </div>
                 <button
                   type="button"
-                  onClick={() => setActiveModal(null)}
-                  className="h-8 px-3 rounded-lg text-xs font-semibold text-secondary"
+                  onClick={handleSignOut}
+                  className="text-sm font-semibold text-error hover:underline shrink-0 ml-3"
                 >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="h-9 px-4 rounded-lg bg-primary hover:bg-primary-container text-on-primary text-xs font-bold shadow-2xs transition"
-                >
-                  Create {selectedRole} Account
+                  Sign Out
                 </button>
               </div>
+
+              <div>
+                <label className={labelClass}>Current Password</label>
+                <input
+                  type="password"
+                  required
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className={inputClass}
+                />
+              </div>
+
+              <div>
+                <label className={labelClass}>New Password</label>
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className={inputClass}
+                />
+              </div>
+
+              <div>
+                <label className={labelClass}>Confirm Password</label>
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className={inputClass}
+                />
+              </div>
+
+              <button type="submit" disabled={submitting} className={primaryBtnClass}>
+                {submitting ? 'Updating...' : 'Change Password'}
+              </button>
             </form>
           )}
         </div>

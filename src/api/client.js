@@ -48,10 +48,25 @@ export const authApi = {
       method: 'POST',
       body: JSON.stringify({ email, password }),
     }),
-  signup: ({ name, email, password, role, title, phone }) =>
+  signup: ({ name, email, password, confirmPassword }) =>
     apiFetch('/api/auth/signup', {
       method: 'POST',
-      body: JSON.stringify({ name, email, password, role, title, phone }),
+      body: JSON.stringify({ name, email, password, confirmPassword }),
+    }),
+  sso: ({ email }) =>
+    apiFetch('/api/auth/sso', {
+      method: 'POST',
+      body: JSON.stringify({ email }),
+    }),
+  resetPassword: ({ email, newPassword, confirmPassword }) =>
+    apiFetch('/api/auth/reset-password', {
+      method: 'POST',
+      body: JSON.stringify({ email, newPassword, confirmPassword }),
+    }),
+  changePassword: ({ currentPassword, newPassword, confirmPassword }) =>
+    apiFetch('/api/auth/change-password', {
+      method: 'POST',
+      body: JSON.stringify({ currentPassword, newPassword, confirmPassword }),
     }),
   me: () => apiFetch('/api/auth/me'),
 };
